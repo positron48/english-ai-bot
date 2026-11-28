@@ -104,3 +104,37 @@ func TestCourseAPI_SelectRejectsUnknownCourse(t *testing.T) {
 		t.Fatalf("status=%d body=%s, want 404", w.Code, w.Body.String())
 	}
 }
+
+func TestCourseAPI_SettingsPreserveSpanishAtNextLogin(t *testing.T) {
+	router, userID := setupCourseAPITest(t)
+	router.config.Learning = config.DefaultLearningConfig()
+	router.userRepo = repository.NewUserRepository(router.db, zap.NewNop())
+
+	call := func(method, path, body string, handler http.HandlerFunc) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req = req.WithContext(context.WithValue(req.Context(), userIDKey, userID))
+		w := httptest.NewRecorder()
+		handler(w, req)
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
+		}
+		return w
+	}
+	call("POST", "/api/user/courses/select", `{"course_code":"en_ru"}`, router.handleSelectCourse)
+	call("POST", "/api/user/courses/select", `{"course_code":"es_ru"}`, router.handleSelectCourse)
+	call("POST", "/api/settings/language", `{"language":"ru"}`, router.handleLanguageSettings)
+	call("POST", "/api/settings/notifications", `{"frequency":"3"}`, router.handleNotificationSettings)
+	call("POST", "/api/settings/training", `{"autoplay_pronunciation":false}`, router.handleTrainingSettings)
+	w := call("GET", "/api/courses", "", router.handleCourses)
+	var list struct{ Courses []repository.CourseSummary }
+	if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil {
+		t.Fatal(err)
+	}
+	for _, course := range list.Courses {
+		if course.IsCurrent && course.Code == "es_ru" {
+			return
+		}
+	}
+	t.Fatalf("expected Spanish at login, got %s", w.Body)
+}

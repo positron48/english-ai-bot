@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"tgbot-skeleton/internal/learning"
 	"tgbot-skeleton/internal/models"
 	"tgbot-skeleton/internal/repository"
 
@@ -20,6 +21,8 @@ type NotificationService struct {
 	bot           *tgbotapi.BotAPI
 	userRepo      *repository.UserRepository
 	userCardRepo  *repository.UserCardRepository
+	courseRepo    *repository.CourseRepository
+	defaultCourse string
 	nudgeRepo     *repository.NudgeRepository
 	sessionRepo   *repository.SessionRepository
 	logger        *zap.Logger
@@ -31,6 +34,12 @@ type NotificationService struct {
 // SetSiteURL sets the public website URL used by notification call-to-action buttons.
 func (s *NotificationService) SetSiteURL(url string) {
 	s.siteURL = strings.TrimSpace(url)
+}
+
+// SetCourses enables per-learner course selection for a multi-course database.
+func (s *NotificationService) SetCourses(repo *repository.CourseRepository, defaultCode string) {
+	s.courseRepo = repo
+	s.defaultCourse = defaultCode
 }
 
 // NewNotificationService creates a new notification service
@@ -218,8 +227,14 @@ func (s *NotificationService) sendNotificationIfNeeded(user *models.User, userNo
 		return nil // Already trained today
 	}
 
-	// Get due count
-	dueCount, err := s.userCardRepo.GetDueCount(user.ID, userNow)
+	courseCode := ""
+	if s.courseRepo != nil {
+		courseCode, err = s.courseRepo.ResolveCurrentCourseCode(context.Background(), user.ID, s.defaultCourse)
+		if err != nil {
+			return fmt.Errorf("resolve notification course: %w", err)
+		}
+	}
+	dueCount, err := s.userCardRepo.GetDueCountForCourse(user.ID, courseCode, userNow)
 	if err != nil {
 		return fmt.Errorf("failed to get due count: %w", err)
 	}
@@ -240,16 +255,18 @@ func (s *NotificationService) sendNotificationIfNeeded(user *models.User, userNo
 	}
 
 	// New cards in the last 7 days (user's local week)
-	// time.LoadLocation always returns a non-nil location (falls back to UTC on error)
-	loc, _ := time.LoadLocation(user.Timezone)
-	weekStart := time.Date(userNow.Year(), userNow.Month(), userNow.Day(), 0, 0, 0, 0, loc).AddDate(0, 0, -7)
-	newCardsWeek, err := s.userCardRepo.CountNewCardsSince(user.ID, weekStart)
+	weekStart := time.Date(userNow.Year(), userNow.Month(), userNow.Day(), 0, 0, 0, 0, userNow.Location()).AddDate(0, 0, -7)
+	newCardsWeek, err := s.userCardRepo.CountNewCardsSinceForCourse(user.ID, courseCode, weekStart)
 	if err != nil {
 		s.logger.Warn("failed to count new cards for week", zap.Int64("user_id", user.ID), zap.Error(err))
 		newCardsWeek = 0
 	}
 
 	message := s.buildNotificationMessage(streak, trainedYesterday, newCardsWeek, dueCount, estimatedMinutes)
+
+	if lang := TargetLangFromCourseCode(courseCode); lang != "" {
+		message = "Пора повторить " + learning.TargetLangNameRUAccusative(lang) + ".\n\n" + message
+	}
 
 	// Training now happens on the website: the call-to-action links to the site instead of
 	// starting an in-bot session. If no site URL is configured, fall back to just the
@@ -299,12 +316,8 @@ func (s *NotificationService) sendNotificationIfNeeded(user *models.User, userNo
 	}
 
 	// Update last notification date in user settings
-	settings.LastNotificationDate = localDate
-	settingsJSON, err := json.Marshal(settings)
-	if err == nil {
-		if err := s.userRepo.UpdateUserSettings(user.ID, string(settingsJSON)); err != nil {
-			s.logger.Warn("failed to update last notification date", zap.Error(err))
-		}
+	if _, err := s.userRepo.PatchUserSettings(user.ID, map[string]any{"last_notification_date": localDate}); err != nil {
+		s.logger.Warn("failed to update last notification date", zap.Error(err))
 	}
 
 	s.logger.Info("sent training notification",
@@ -373,23 +386,12 @@ func (s *NotificationService) shouldDisableNotificationsOnError(err error) bool 
 }
 
 func (s *NotificationService) disableUserNotifications(user *models.User) error {
-	settings := models.UserSettings{}
-	if user.SettingsJSON != "" {
-		if err := json.Unmarshal([]byte(user.SettingsJSON), &settings); err != nil {
-			s.logger.Warn("failed to parse user settings when disabling notifications, using defaults",
-				zap.Int64("user_id", user.ID),
-				zap.Error(err),
-			)
-		}
-	}
-
-	settings.NotificationFrequency = "never"
-	settingsJSON, _ := json.Marshal(settings)
-	if err := s.userRepo.UpdateUserSettings(user.ID, string(settingsJSON)); err != nil {
+	settings, err := s.userRepo.PatchUserSettings(user.ID, map[string]any{"notification_frequency": "never"})
+	if err != nil {
 		return fmt.Errorf("failed to persist disabled notifications: %w", err)
 	}
 
-	user.SettingsJSON = string(settingsJSON)
+	user.SettingsJSON = settings
 	s.logger.Info("disabled notifications for user after delivery failure",
 		zap.Int64("user_id", user.ID),
 	)

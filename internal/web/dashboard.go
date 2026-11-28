@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode"
 
+	"tgbot-skeleton/internal/config"
 	"tgbot-skeleton/internal/i18n"
 	"tgbot-skeleton/internal/learning"
 	"tgbot-skeleton/internal/models"
@@ -18,7 +19,7 @@ import (
 )
 
 // settingsJSONForAPI mirrors UserSettings for JSON plus derived fields (Spanish verb ladder index).
-func (r *Router) settingsJSONForAPI(settings models.UserSettings) map[string]interface{} {
+func (r *Router) settingsJSONForAPI(settings models.UserSettings, lc config.LearningConfig) map[string]interface{} {
 	b, err := json.Marshal(settings)
 	if err != nil {
 		return map[string]interface{}{}
@@ -30,7 +31,7 @@ func (r *Router) settingsJSONForAPI(settings models.UserSettings) map[string]int
 	if settings.AutoplayPronunciation == nil {
 		m["autoplay_pronunciation"] = true
 	}
-	if strings.EqualFold(r.config.Learning.TargetLang, "es") && r.verbFormsEnabled() {
+	if r.verbFormsEnabledForLearning(lc) {
 		m["verb_forms_progression_index"] = models.InferSpanishVerbProgressionIndex(settings.EnabledVerbScopes)
 	}
 	return m
@@ -38,8 +39,7 @@ func (r *Router) settingsJSONForAPI(settings models.UserSettings) map[string]int
 
 // learningJSONForSettingsAPI returns the learning metadata for the API response, scoped to the
 // user's currently selected course rather than the server's static default language pair.
-func (r *Router) learningJSONForSettingsAPI(ctx context.Context, userID int64) map[string]interface{} {
-	lc := r.learningConfigForUser(ctx, userID)
+func (r *Router) learningJSONForSettingsAPI(lc config.LearningConfig) map[string]interface{} {
 	spanishVerbForms := r.verbFormsEnabledForLearning(lc)
 	out := map[string]interface{}{
 		"pair":                       lc.Pair,
@@ -544,7 +544,8 @@ func (r *Router) handleSettings(w http.ResponseWriter, req *http.Request) {
 		v := false
 		settings.HideMorphInTraining = &v
 	}
-	if strings.EqualFold(r.config.Learning.TargetLang, "es") {
+	userLC := r.learningConfigForUser(req.Context(), userID)
+	if strings.EqualFold(userLC.TargetLang, "es") {
 		if len(settings.EnabledVerbScopes) == 0 {
 			settings.EnabledVerbScopes = models.DefaultSpanishVerbScopes()
 		}
@@ -558,10 +559,10 @@ func (r *Router) handleSettings(w http.ResponseWriter, req *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	tier := user.SubscriptionTier
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"settings":           r.settingsJSONForAPI(settings),
-		"learning":           r.learningJSONForSettingsAPI(req.Context(), userID),
-		"subscription_tier":  string(tier),
-		"features":           models.UserFeaturesForTier(tier),
+		"settings":          r.settingsJSONForAPI(settings, userLC),
+		"learning":          r.learningJSONForSettingsAPI(userLC),
+		"subscription_tier": string(tier),
+		"features":          models.UserFeaturesForTier(tier),
 	})
 }
 
@@ -657,21 +658,7 @@ func (r *Router) handleNotificationSettings(w http.ResponseWriter, req *http.Req
 		return
 	}
 
-	// Parse current settings
-	var settings models.UserSettings
-	if user.SettingsJSON != "" {
-		if err := json.Unmarshal([]byte(user.SettingsJSON), &settings); err != nil {
-			r.logger.Warn("failed to parse user settings", zap.Error(err))
-		}
-	}
-
-	// Update notification frequency
-	settings.NotificationFrequency = frequency
-
-	// Save settings (UserSettings only contains basic types, Marshal cannot fail)
-	settingsJSON, _ := json.Marshal(settings)
-
-	if err := userRepo.UpdateUserSettings(user.ID, string(settingsJSON)); err != nil {
+	if _, err := userRepo.PatchUserSettings(user.ID, map[string]any{"notification_frequency": frequency}); err != nil {
 		r.logger.Error("failed to update user settings", zap.Error(err))
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusInternalServerError)
@@ -755,21 +742,7 @@ func (r *Router) handleLanguageSettings(w http.ResponseWriter, req *http.Request
 		return
 	}
 
-	// Parse current settings
-	var settings models.UserSettings
-	if user.SettingsJSON != "" {
-		if err := json.Unmarshal([]byte(user.SettingsJSON), &settings); err != nil {
-			r.logger.Warn("failed to parse user settings", zap.Error(err))
-		}
-	}
-
-	// Update language
-	settings.Language = language
-
-	// Save settings (UserSettings only contains basic types, Marshal cannot fail)
-	settingsJSON, _ := json.Marshal(settings)
-
-	if err := userRepo.UpdateUserSettings(user.ID, string(settingsJSON)); err != nil {
+	if _, err := userRepo.PatchUserSettings(user.ID, map[string]any{"language": language}); err != nil {
 		r.logger.Error("failed to update user settings", zap.Error(err))
 		lang := i18n.DetectLanguageFromRequest(req)
 		w.Header().Set("Content-Type", "application/json")
@@ -905,41 +878,35 @@ func (r *Router) handleTrainingSettings(w http.ResponseWriter, req *http.Request
 		return
 	}
 
-	var settings models.UserSettings
-	if user.SettingsJSON != "" {
-		if err := json.Unmarshal([]byte(user.SettingsJSON), &settings); err != nil {
-			r.logger.Warn("failed to parse user settings", zap.Error(err))
-		}
-	}
-
+	patch := map[string]any{}
 	if requestData.OptionsDelaySeconds != nil {
-		settings.OptionsDelaySeconds = requestData.OptionsDelaySeconds
+		patch["options_delay_seconds"] = *requestData.OptionsDelaySeconds
 	}
 	if requestData.WrongAnswerDelaySeconds != nil {
-		settings.WrongAnswerDelaySeconds = requestData.WrongAnswerDelaySeconds
+		patch["wrong_answer_delay_seconds"] = *requestData.WrongAnswerDelaySeconds
 	}
 	if requestData.SpellModeEnabled != nil {
-		settings.SpellModeEnabled = requestData.SpellModeEnabled
+		patch["spell_mode_enabled"] = *requestData.SpellModeEnabled
 	}
 	if requestData.SpellMasteringThreshold != nil {
-		settings.SpellMasteringThreshold = requestData.SpellMasteringThreshold
+		patch["spell_mastering_threshold"] = *requestData.SpellMasteringThreshold
 	}
 	if requestData.TypeModeEnabled != nil {
-		settings.TypeModeEnabled = requestData.TypeModeEnabled
+		patch["type_mode_enabled"] = *requestData.TypeModeEnabled
 	}
 	if requestData.TypeMasteringThreshold != nil {
-		settings.TypeMasteringThreshold = requestData.TypeMasteringThreshold
+		patch["type_mastering_threshold"] = *requestData.TypeMasteringThreshold
 	}
 	if requestData.HideMorphInTraining != nil {
-		settings.HideMorphInTraining = requestData.HideMorphInTraining
+		patch["hide_morph_in_training"] = *requestData.HideMorphInTraining
 	}
 	if requestData.AutoplayPronunciation != nil {
-		settings.AutoplayPronunciation = requestData.AutoplayPronunciation
+		patch["autoplay_pronunciation"] = *requestData.AutoplayPronunciation
 	}
 	if requestData.GrammarStage != nil {
 		v := strings.ToLower(strings.TrimSpace(*requestData.GrammarStage))
 		if v != "" {
-			settings.GrammarStage = &v
+			patch["grammar_stage"] = v
 		}
 	}
 	verbScopeDirty := false
@@ -954,7 +921,7 @@ func (r *Router) handleTrainingSettings(w http.ResponseWriter, req *http.Request
 			if idx >= n {
 				idx = n - 1
 			}
-			settings.EnabledVerbScopes = models.SpanishVerbScopesThroughIndex(idx)
+			patch["enabled_verb_scopes"] = models.SpanishVerbScopesThroughIndex(idx)
 			verbScopeDirty = true
 		}
 	} else if requestData.EnabledVerbScopes != nil {
@@ -965,8 +932,27 @@ func (r *Router) handleTrainingSettings(w http.ResponseWriter, req *http.Request
 				scopes = append(scopes, scope)
 			}
 		}
-		settings.EnabledVerbScopes = scopes
+		if len(scopes) == 0 && strings.EqualFold(userLC.TargetLang, "es") {
+			scopes = models.DefaultSpanishVerbScopes()
+		}
+		patch["enabled_verb_scopes"] = scopes
 		verbScopeDirty = true
+	}
+	settingsJSON, err := userRepo.PatchUserSettings(user.ID, patch)
+	if err != nil {
+		r.logger.Error("failed to update user settings", zap.Error(err))
+		lang := i18n.GetLanguageFromContext(req.Context())
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": i18n.T(lang, "errors.internalError"),
+		})
+		return
+	}
+
+	var settings models.UserSettings
+	if err := json.Unmarshal([]byte(settingsJSON), &settings); err != nil {
+		r.logger.Warn("failed to parse user settings", zap.Error(err))
 	}
 	if strings.EqualFold(userLC.TargetLang, "es") {
 		if len(settings.EnabledVerbScopes) == 0 {
@@ -978,26 +964,13 @@ func (r *Router) handleTrainingSettings(w http.ResponseWriter, req *http.Request
 		}
 	}
 
-	// UserSettings only contains basic types, Marshal cannot fail
-	settingsJSON, _ := json.Marshal(settings)
-	if err := userRepo.UpdateUserSettings(user.ID, string(settingsJSON)); err != nil {
-		r.logger.Error("failed to update user settings", zap.Error(err))
-		lang := i18n.GetLanguageFromContext(req.Context())
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": i18n.T(lang, "errors.internalError"),
-		})
-		return
-	}
-
 	if verbScopeDirty && r.verbFormsEnabledForLearning(userLC) {
 		r.ensureVerbFormUserCardsAfterVocab(userID)
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	resp := r.settingsJSONForAPI(settings)
+	resp := r.settingsJSONForAPI(settings, userLC)
 	// Flatten a few training-delay fields for backwards-compatible clients (same shape as before).
 	resp["options_delay_seconds"] = defaultIntPtr(settings.OptionsDelaySeconds, 5)
 	resp["wrong_answer_delay_seconds"] = defaultIntPtr(settings.WrongAnswerDelaySeconds, 5)
@@ -1012,7 +985,7 @@ func (r *Router) handleTrainingSettings(w http.ResponseWriter, req *http.Request
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":  true,
 		"settings": resp,
-		"learning": r.learningJSONForSettingsAPI(req.Context(), userID),
+		"learning": r.learningJSONForSettingsAPI(userLC),
 	})
 }
 

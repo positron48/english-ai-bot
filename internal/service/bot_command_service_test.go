@@ -379,7 +379,7 @@ func TestBotCommandService_HandleNotification_UpdateSettingsError(t *testing.T) 
 	user := &models.User{ID: 1, TelegramID: 42, SettingsJSON: "{}"}
 	mockRepo := &mockUserRepoForCommands{
 		getUserFunc: func(_ int64) (*models.User, error) { return user, nil },
-		updateSettingsFunc: func(_ int64, _ string) error {
+		updateSettingsFunc: func(_ int64, _ map[string]any) error {
 			return fmt.Errorf("update failed")
 		},
 	}
@@ -799,7 +799,7 @@ func TestBotCommandService_HandleUnknownCommand_TableDriven(t *testing.T) {
 // mockUserRepoForCommands returns errors for testing handleUnsubscribe error paths.
 type mockUserRepoForCommands struct {
 	getUserFunc        func(telegramID int64) (*models.User, error)
-	updateSettingsFunc func(userID int64, settingsJSON string) error
+	updateSettingsFunc func(userID int64, patch map[string]any) error
 }
 
 func (m *mockUserRepoForCommands) GetUserByTelegramID(telegramID int64) (*models.User, error) {
@@ -809,11 +809,11 @@ func (m *mockUserRepoForCommands) GetUserByTelegramID(telegramID int64) (*models
 	return nil, nil
 }
 
-func (m *mockUserRepoForCommands) UpdateUserSettings(userID int64, settingsJSON string) error {
+func (m *mockUserRepoForCommands) PatchUserSettings(userID int64, patch map[string]any) (string, error) {
 	if m.updateSettingsFunc != nil {
-		return m.updateSettingsFunc(userID, settingsJSON)
+		return "", m.updateSettingsFunc(userID, patch)
 	}
-	return nil
+	return "", nil
 }
 
 // TestBotCommandService_HandleUnsubscribe_GetUserByTelegramIDError covers handleUnsubscribe when GetUserByTelegramID returns error.
@@ -847,7 +847,7 @@ func TestBotCommandService_HandleUnsubscribe_UpdateUserSettingsError(t *testing.
 	user := &models.User{ID: 1, TelegramID: 42, SettingsJSON: "{}"}
 	mockRepo := &mockUserRepoForCommands{
 		getUserFunc: func(_ int64) (*models.User, error) { return user, nil },
-		updateSettingsFunc: func(_ int64, _ string) error {
+		updateSettingsFunc: func(_ int64, _ map[string]any) error {
 			return fmt.Errorf("update failed")
 		},
 	}

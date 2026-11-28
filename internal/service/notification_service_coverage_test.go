@@ -613,7 +613,7 @@ func TestNotificationService_CheckAndSendNotifications_DisableFailsWithError(t *
 		}).AddRow(user.ID, user.TelegramID, "", "UTC", "00:00", settingsStr, "free", now, now))
 
 	// UpdateUserSettings from disableUserNotifications — fails
-	mock.ExpectExec(`UPDATE users SET settings_json`).
+	mock.ExpectQuery(`UPDATE users SET settings_json`).
 		WillReturnError(sql.ErrConnDone)
 
 	mockUserRepo := repository.NewUserRepository(mockDB, logger)

@@ -36,6 +36,7 @@
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useCourse } from './composables/useCourse'
 import { useAuth } from './composables/useAuth'
 import { useTheme } from './composables/useTheme'
 import { useDialog } from './composables/useDialog'
@@ -50,6 +51,7 @@ import AppUpdateModal from './components/AppUpdateModal.vue'
 const route = useRoute()
 const { t } = useI18n()
 const { isAuthenticated } = useAuth()
+const { currentCourse, ensureCourseLoaded } = useCourse()
 const { currentLocale } = useLocale()
 const { learning, ensureLearningLoaded } = useLearningConfig()
 const { theme } = useTheme()
@@ -132,6 +134,7 @@ const handleOffline = () => {
 }
 
 const handleOnline = () => {
+  if (isAuthenticated.value) void ensureCourseLoaded(true)
   if (!isOfflineState) return
   isOfflineState = false
   stopConnectivityPolling()
@@ -160,11 +163,11 @@ const updateThemeMetaColor = () => {
 }
 
 const updateDocumentTitle = () => {
-  const tl = learning.value?.target_lang ?? 'en'
+  const tl = currentCourse.value?.target_language ?? learning.value?.target_lang ?? 'en'
   document.title = t(tl === 'es' ? 'app.titleEsInstance' : 'app.titleEnInstance')
 }
 
-watch([learning, currentLocale], updateDocumentTitle, { deep: true, immediate: true })
+watch([currentCourse, learning, currentLocale], updateDocumentTitle, { deep: true, immediate: true })
 
 onMounted(() => {
   ensureLearningLoaded()

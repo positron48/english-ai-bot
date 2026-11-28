@@ -2,6 +2,7 @@ package service
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -500,5 +501,62 @@ func TestNotificationService_CheckAndSendNotifications_DoesNotDisableOnGenericEr
 	}
 	if !strings.Contains(updated.SettingsJSON, "daily") {
 		t.Errorf("expected settings to still contain daily (no disable on generic error), got %q", updated.SettingsJSON)
+	}
+}
+
+func TestNotificationService_UsesSavedCourseAndPreservesSelection(t *testing.T) {
+	db := testutil.SetupTestDB(t)
+	log := zap.NewNop()
+	users := repository.NewUserRepository(db, log)
+	courses := repository.NewCourseRepository(db, log)
+	user, err := users.GetOrCreateUser(7101)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	for _, code := range []string{"en_ru", "es_ru"} {
+		if _, err := courses.SelectCurrentCourse(ctx, user.ID, code); err != nil {
+			t.Fatal(err)
+		}
+	}
+	addCards := func(code string, count int) {
+		t.Helper()
+		_, err := db.Exec(`
+			WITH words AS (
+				INSERT INTO word_cards (word, definition, course_code)
+				SELECT ?::text || n, 'definition', ? FROM generate_series(1, ?) n RETURNING id, word, course_code
+			), cards AS (
+				INSERT INTO training_cards (word_card_id, word_en, word_ru, meaning_en, course_code)
+				SELECT id, word, 'перевод', word, course_code FROM words RETURNING id
+			)
+			INSERT INTO user_cards (user_id, training_card_id, direction)
+			SELECT ?, id, 'en_to_ru' FROM cards`, code, code, count, user.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	client := &mockTelegramClientNS{}
+	svc := NewNotificationService(newTestBotNS(client), users, repository.NewUserCardRepository(db, log),
+		repository.NewNudgeRepository(db, log), repository.NewSessionRepository(db, log), log)
+	svc.SetCourses(courses, "en_ru")
+	now := time.Now().UTC()
+	addCards("en_ru", 12)
+	if err := svc.sendNotificationIfNeeded(user, now); err != nil || client.lastParams != nil {
+		t.Fatalf("English cards triggered Spanish reminder: %v, %v", client.lastParams, err)
+	}
+
+	addCards("es_ru", 10)
+	if err := svc.sendNotificationIfNeeded(user, now); err != nil {
+		t.Fatal(err)
+	}
+	msg := client.lastParams.Get("text")
+	for _, want := range []string{"испанский", "К повторению: 10 ", "За неделю +10 слов"} {
+		if !strings.Contains(msg, want) {
+			t.Fatalf("reminder missing %q: %s", want, msg)
+		}
+	}
+	code, err := courses.ResolveCurrentCourseCode(ctx, user.ID, "en_ru")
+	if err != nil || code != "es_ru" {
+		t.Fatalf("course after sending = %q, %v", code, err)
 	}
 }

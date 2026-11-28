@@ -1,7 +1,9 @@
 package repository
 
 import (
+	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -109,7 +111,7 @@ func (r *UserRepository) GetUserByTelegramID(telegramID int64) (*models.User, er
 	return user, nil
 }
 
-// UpdateUserSettings updates user settings
+// UpdateUserSettings replaces the whole settings document. Use PatchUserSettings for preference changes.
 func (r *UserRepository) UpdateUserSettings(userID int64, settingsJSON string) error {
 	query := `UPDATE users SET settings_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`
 	_, err := r.db.Exec(query, settingsJSON, userID)
@@ -117,6 +119,27 @@ func (r *UserRepository) UpdateUserSettings(userID int64, settingsJSON string) e
 		return fmt.Errorf("failed to update user settings: %w", err)
 	}
 	return nil
+}
+
+// PatchUserSettings merges only the supplied top-level fields. PostgreSQL applies
+// the merge to the locked row, including concurrent course and reminder changes.
+func (r *UserRepository) PatchUserSettings(userID int64, patch map[string]any) (string, error) {
+	return patchUserSettings(context.Background(), r.db, userID, patch)
+}
+
+func patchUserSettings(ctx context.Context, db database.ContextDBTX, userID int64, patch map[string]any) (string, error) {
+	encoded, err := json.Marshal(patch)
+	if err != nil {
+		return "", err
+	}
+	var settings string
+	err = db.QueryRowContext(ctx, `UPDATE users SET settings_json = (
+		(CASE WHEN settings_json IS JSON OBJECT THEN settings_json::jsonb ELSE '{}'::jsonb END) || ?::jsonb
+	)::text, updated_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING settings_json`, string(encoded), userID).Scan(&settings)
+	if err != nil {
+		return "", fmt.Errorf("patch user settings: %w", err)
+	}
+	return settings, nil
 }
 
 // UpdateUserPreferredTime updates user's preferred training time

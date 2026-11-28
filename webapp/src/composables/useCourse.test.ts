@@ -36,6 +36,7 @@ vi.mock('../api/grammarClient', () => ({
 }))
 
 vi.mock('./useLearningConfig', () => ({
+  ensureLearningLoaded: vi.fn(),
   resetLearning,
 }))
 
@@ -107,6 +108,38 @@ describe('useCourse', () => {
     expect(c.currentCourseCode.value).toBe('es_ru')
     expect(resetLearning).toHaveBeenCalled()
     expect(JSON.parse(localStorage.getItem('linglow.courseCache.v2:user:1') || '{}').currentCourseCode).toBe('es_ru')
+  })
+
+  it('saves an offline switch to the account after reconnecting, including after a reload', async () => {
+    getCourses.mockResolvedValue({ courses: [enCourse, esCourse] })
+    const first = await freshUseCourse()
+    await first.ensureCourseLoaded()
+    setOnline(false)
+    await first.selectCourse('es_ru')
+
+    setOnline(true)
+    const reopened = await freshUseCourse()
+    selectCourse.mockRejectedValueOnce(new Error('connection interrupted'))
+    await reopened.ensureCourseLoaded()
+    expect(reopened.currentCourseCode.value).toBe('es_ru')
+    selectCourse.mockResolvedValueOnce({ course: esCourse })
+    await reopened.ensureCourseLoaded()
+    expect(selectCourse).toHaveBeenLastCalledWith('es_ru')
+    expect(selectCourse).toHaveBeenCalledTimes(2)
+    expect(JSON.parse(localStorage.getItem('linglow.courseCache.v2:user:1')!).pendingSelection).toBeFalsy()
+  })
+
+  it('accepts a switch made in Telegram over an ordinary browser cache', async () => {
+    localStorage.setItem('linglow.courseCache.v2:user:1', JSON.stringify({
+      courses: [enCourse, esCourse], currentCourseCode: 'en_ru',
+    }))
+    getCourses.mockResolvedValue({ courses: [
+      { ...enCourse, is_current: false }, { ...esCourse, is_current: true },
+    ] })
+    const c = await freshUseCourse()
+    await c.ensureCourseLoaded()
+    expect(c.currentCourseCode.value).toBe('es_ru')
+    expect(selectCourse).not.toHaveBeenCalled()
   })
 
   it('keeps online select backed by API', async () => {

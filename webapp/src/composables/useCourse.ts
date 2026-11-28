@@ -2,18 +2,20 @@ import { currentUserScope } from '../api/sessionScope'
 import { ref, computed } from 'vue'
 import { courseClient, CourseSummary } from '../api/courseClient'
 import { setGrammarCourse } from '../api/grammarClient'
-import { resetLearning } from './useLearningConfig'
+import { ensureLearningLoaded, resetLearning } from './useLearningConfig'
 import { emitAppDataEvent, setActiveCourseCodeForInvalidation } from '../api/cacheInvalidation'
 
 const courses = ref<CourseSummary[]>([])
 const currentCourse = ref<CourseSummary | null>(null)
-let loadPromise: Promise<void> | null = null
+let courseRequest: Promise<void> | null = null
+let loadedOnline = false
 const cacheKey = () => `linglow.courseCache.v2:${currentUserScope()}`
 let loadedScope = ''
 
 interface CourseCache {
   courses: CourseSummary[]
   currentCourseCode: string
+  pendingSelection?: boolean
 }
 
 const isBrowserOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
@@ -31,71 +33,93 @@ const readCache = (): CourseCache | null => {
   }
 }
 
-const writeCache = () => {
+const writeCache = (pendingSelection = false) => {
   if (typeof localStorage === 'undefined' || courses.value.length === 0) return
   localStorage.setItem(cacheKey(), JSON.stringify({
     courses: courses.value,
     currentCourseCode: currentCourse.value?.code || '',
+    pendingSelection,
   }))
 }
 
-const hydrateFromCache = (): boolean => {
-  const cached = readCache()
-  if (!cached || cached.courses.length === 0) return false
+const hydrateFromCache = (cached: CourseCache) => {
   courses.value = cached.courses
-  currentCourse.value =
+  setCurrentCourse(
     cached.courses.find(c => c.code === cached.currentCourseCode) ||
     cached.courses.find(c => c.is_current) ||
     cached.courses[0] ||
-    null
-  if (currentCourse.value?.code) {
-    setGrammarCourse(currentCourse.value.code)
-    setActiveCourseCodeForInvalidation(currentCourse.value.code)
-  }
-  return true
+    null,
+  )
 }
 
-const setCurrentCourse = (course: CourseSummary) => {
+const setCurrentCourse = (course: CourseSummary | null) => {
   currentCourse.value = course
-  courses.value = courses.value.map(c => ({ ...c, is_current: c.code === course.code }))
-  setGrammarCourse(course.code)
-  setActiveCourseCodeForInvalidation(course.code)
-  resetLearning()
-  writeCache()
+  const code = course?.code || ''
+  courses.value = courses.value.map(c => ({ ...c, is_current: c.code === code }))
+  setGrammarCourse(code)
+  setActiveCourseCodeForInvalidation(code)
 }
 
-async function ensureCourseLoaded(): Promise<void> {
+function ensureUserScope(): string {
   const scope = currentUserScope()
-  if (loadedScope !== scope) { resetCourse(); loadedScope = scope }
-  if (loadPromise) {
-    await loadPromise
-    return
+  if (loadedScope !== scope) {
+    resetCourse()
+    loadedScope = scope
   }
-  loadPromise = (async () => {
-    if (isBrowserOffline() && hydrateFromCache()) return
+  return scope
+}
+
+// Serialize explicit switches with list reads so an older response cannot
+// restore the course that was selected before the switch.
+function runCourseRequest(work: () => Promise<void>): Promise<void> {
+  const previous = courseRequest
+  const request = previous ? previous.catch(() => {}).then(work) : work()
+  courseRequest = request
+  return request.finally(() => {
+    if (courseRequest === request) courseRequest = null
+  })
+}
+
+async function ensureCourseLoaded(onlineConfirmed = false): Promise<void> {
+  const scope = ensureUserScope()
+  if (courseRequest) return courseRequest
+  if (loadedOnline) return
+
+  const cached = readCache()
+  if (!currentCourse.value && cached?.courses.length) hydrateFromCache(cached)
+  if (!onlineConfirmed && isBrowserOffline()) return
+
+  return runCourseRequest(async () => {
     try {
       const data = await courseClient.getCourses()
       if (currentUserScope() !== scope) return
-      courses.value = data.courses || []
-      currentCourse.value = courses.value.find(c => c.is_current) || courses.value[0] || null
-      if (currentCourse.value?.code) {
-        setGrammarCourse(currentCourse.value.code)
-        setActiveCourseCodeForInvalidation(currentCourse.value.code)
+      const available = data.courses || []
+      let selected = available.find(c => c.is_current) || available[0] || null
+      // Replay only an explicit offline switch. An ordinary cache must yield to
+      // a newer selection made in Telegram or on another device.
+      const pending = cached?.pendingSelection && available.find(c => c.code === cached.currentCourseCode)
+      if (pending) {
+        const result = await courseClient.selectCourse(pending.code)
+        if (currentUserScope() !== scope) return
+        resetLearning()
+        void ensureLearningLoaded()
+        selected = result.course
       }
+      courses.value = available
+      setCurrentCourse(selected)
       writeCache()
+      loadedOnline = true
     } catch {
-      if (currentUserScope() !== scope) return
-      // Offline or flaky network: keep the course selector usable from last known data.
-      hydrateFromCache()
+      // Keep the cached choice and any pending switch for the next online load.
     }
-  })()
-  await loadPromise
+  })
 }
 
 export function resetCourse(): void {
   courses.value = []
   currentCourse.value = null
-  loadPromise = null
+  courseRequest = null
+  loadedOnline = false
   setGrammarCourse('')
   setActiveCourseCodeForInvalidation('')
   resetLearning()
@@ -105,16 +129,27 @@ export function useCourse() {
   const currentCourseCode = computed(() => currentCourse.value?.code ?? '')
 
   async function selectCourse(code: string): Promise<void> {
-    if (isBrowserOffline()) {
-      const course = courses.value.find(c => c.code === code)
-      if (course) setCurrentCourse(course)
-      return
-    }
-    const result = await courseClient.selectCourse(code)
-    setCurrentCourse(result.course)
-    emitAppDataEvent('course-selected', result.course.code)
-    // allow next ensureCourseLoaded to refresh the list
-    loadPromise = null
+    const scope = ensureUserScope()
+    return runCourseRequest(async () => {
+      if (currentUserScope() !== scope) return
+      if (isBrowserOffline()) {
+        const course = courses.value.find(c => c.code === code)
+        if (course) {
+          setCurrentCourse(course)
+          resetLearning()
+          writeCache(true)
+          loadedOnline = false
+        }
+        return
+      }
+      const result = await courseClient.selectCourse(code)
+      if (currentUserScope() !== scope) return
+      setCurrentCourse(result.course)
+      resetLearning()
+      writeCache()
+      emitAppDataEvent('course-selected', result.course.code)
+      loadedOnline = false
+    })
   }
 
   return {

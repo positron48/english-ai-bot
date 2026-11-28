@@ -15,7 +15,7 @@ import (
 // userRepoForCommands is used by BotCommandService for user lookup and settings update (allows mocks in tests).
 type userRepoForCommands interface {
 	GetUserByTelegramID(telegramID int64) (*models.User, error)
-	UpdateUserSettings(userID int64, settingsJSON string) error
+	PatchUserSettings(userID int64, patch map[string]any) (string, error)
 }
 
 // BotCommandService handles telegram bot commands
@@ -214,21 +214,7 @@ func (s *BotCommandService) handleUnsubscribe(telegramID int64, chatID int64) {
 		return
 	}
 
-	// Parse current settings
-	var settings models.UserSettings
-	if user.SettingsJSON != "" {
-		if err := json.Unmarshal([]byte(user.SettingsJSON), &settings); err != nil {
-			s.logger.Warn("failed to parse user settings", zap.Error(err))
-		}
-	}
-
-	// Set notification frequency to "never"
-	settings.NotificationFrequency = "never"
-
-	// Save settings (UserSettings only contains basic types, Marshal cannot fail)
-	settingsJSON, _ := json.Marshal(settings)
-
-	if err := s.userRepo.UpdateUserSettings(user.ID, string(settingsJSON)); err != nil {
+	if _, err := s.userRepo.PatchUserSettings(user.ID, map[string]any{"notification_frequency": "never"}); err != nil {
 		s.logger.Error("failed to update user settings", zap.Error(err))
 		msg := tgbotapi.NewMessage(chatID, "❌ Произошла ошибка при сохранении настроек.")
 		s.bot.Send(msg)
@@ -312,10 +298,7 @@ func (s *BotCommandService) handleNotification(telegramID int64, chatID int64, a
 		settings.NotificationFrequency = strconv.Itoa(days)
 	}
 
-	// Save settings (UserSettings only contains basic types, Marshal cannot fail)
-	settingsJSON, _ := json.Marshal(settings)
-
-	if err := s.userRepo.UpdateUserSettings(user.ID, string(settingsJSON)); err != nil {
+	if _, err := s.userRepo.PatchUserSettings(user.ID, map[string]any{"notification_frequency": settings.NotificationFrequency}); err != nil {
 		s.logger.Error("failed to update user settings", zap.Error(err))
 		msg := tgbotapi.NewMessage(chatID, "❌ Произошла ошибка при сохранении настроек.")
 		s.bot.Send(msg)

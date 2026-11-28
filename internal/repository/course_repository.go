@@ -538,7 +538,7 @@ func (r *CourseRepository) GetCurrentCourse(ctx context.Context, userID int64, d
 	if err != nil {
 		return nil, err
 	}
-	if _, err := r.SelectCurrentCourse(ctx, userID, courseCode); err != nil {
+	if _, err := r.EnsureUserCourse(ctx, userID, courseCode); err != nil {
 		return nil, err
 	}
 	var current CurrentCourse
@@ -606,7 +606,7 @@ func (r *CourseRepository) SelectCurrentCourse(ctx context.Context, userID int64
 	`, userID, course.ID).Scan(&userCourseID, &userCourseStatus); err != nil {
 		return nil, fmt.Errorf("upsert user course: %w", err)
 	}
-	if err := updateCurrentCourseSetting(ctx, tx, userID, course.Code); err != nil {
+	if _, err := patchUserSettings(ctx, tx, userID, map[string]any{"current_course_code": course.Code}); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(); err != nil {
@@ -719,26 +719,6 @@ func (r *CourseRepository) courseIsActive(ctx context.Context, courseCode string
 		return false
 	}
 	return exists
-}
-
-func updateCurrentCourseSetting(ctx context.Context, tx *sql.Tx, userID int64, courseCode string) error {
-	var raw sql.NullString
-	if err := tx.QueryRowContext(ctx, `SELECT settings_json FROM users WHERE id = ?`, userID).Scan(&raw); err != nil {
-		return fmt.Errorf("get user settings for update: %w", err)
-	}
-	settings := map[string]interface{}{}
-	if raw.Valid && strings.TrimSpace(raw.String) != "" {
-		_ = json.Unmarshal([]byte(raw.String), &settings)
-	}
-	settings["current_course_code"] = courseCode
-	encoded, err := json.Marshal(settings)
-	if err != nil {
-		return fmt.Errorf("encode course setting: %w", err)
-	}
-	if _, err := tx.ExecContext(ctx, `UPDATE users SET settings_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, string(encoded), userID); err != nil {
-		return fmt.Errorf("update course setting: %w", err)
-	}
-	return nil
 }
 
 // GetCourseMapForLearning returns the Linglow v2 course map for the configured language pair.

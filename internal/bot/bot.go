@@ -410,6 +410,9 @@ func New(cfg *config.Config, log *zap.Logger) (*Bot, error) {
 		log,
 	)
 	notificationService.SetSiteURL(cfg.WebApp.PublicURL)
+	if cfg.Training.MultiCourse || courseRepo.HasMultipleWordCourses(context.Background()) {
+		notificationService.SetCourses(courseRepo, defaultCourseCode)
+	}
 
 	// Create daily sentence-composition worker after grammar repositories are wired below:
 	// English sentence generation derives allowed tenses from grammar progress.
@@ -574,7 +577,7 @@ func (b *Bot) Start(ctx context.Context) error {
 	}
 
 	// Start notification service
-	if b.notificationService != nil {
+	if b.notificationService != nil && !b.config.Migration.Enabled {
 		go b.notificationService.Start(ctx)
 		b.logger.Info("notification service started")
 	}

@@ -230,9 +230,17 @@ func (r *UserCardRepository) GetDueCountForCourse(userID int64, courseCode strin
 // CountNewCardsSince returns the number of user_cards created for the user since the given time (inclusive).
 // Used for "per week" stats in training notifications (e.g. "За неделю +N слов").
 func (r *UserCardRepository) CountNewCardsSince(userID int64, since time.Time) (int, error) {
-	query := `SELECT COUNT(*) FROM user_cards WHERE user_id = ? AND created_at >= ?`
+	return r.CountNewCardsSinceForCourse(userID, "", since)
+}
+
+func (r *UserCardRepository) CountNewCardsSinceForCourse(userID int64, courseCode string, since time.Time) (int, error) {
+	query := `SELECT COUNT(*) FROM user_cards uc
+		JOIN training_cards tc ON tc.id = uc.training_card_id
+		JOIN word_cards wc ON wc.id = tc.word_card_id
+		WHERE uc.user_id = ? AND uc.created_at >= ?
+		  AND (? = '' OR COALESCE(NULLIF(wc.course_code, ''), NULLIF(tc.course_code, ''), NULLIF(uc.course_code, '')) = ?)`
 	var count int
-	err := r.db.QueryRow(query, userID, since).Scan(&count)
+	err := r.db.QueryRow(query, userID, since, courseCode, courseCode).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("failed to count new cards since: %w", err)
 	}
