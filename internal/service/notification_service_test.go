@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -110,44 +111,43 @@ func TestNotificationService_SendNotificationIfNeeded_CustomFrequencyNotEnoughDa
 	}
 }
 
-// TestBuildNotificationMessage covers all branches: minute wording, weekLine, streak/trainedYesterday, no streak.
-func TestBuildNotificationMessage(t *testing.T) {
-	logger := zap.NewNop()
-	svc := NewNotificationService(nil, nil, nil, nil, nil, logger)
-
-	tests := []struct {
-		name             string
-		streak           int
-		trainedYesterday bool
-		newCardsWeek     int
-		dueCount         int
-		estimatedMin     int
-		wantContains     []string
+func TestSelectReminder(t *testing.T) {
+	for _, tc := range []struct {
+		group string
+		stats repository.ReminderStats
 	}{
-		{"1 minute wording", 0, false, 0, 15, 1, []string{"минута", "К повторению: 15", "Начать?"}},
-		{"2-4 minutes wording", 0, false, 0, 20, 3, []string{"минуты", "К повторению: 20", "~3"}},
-		{"5+ minutes wording", 0, false, 0, 50, 13, []string{"минут", "~13"}},
-		{"week growth line", 0, false, 5, 10, 3, []string{"За неделю +5 слов", "К повторению: 10"}},
-		{"streak 1 trained yesterday", 1, true, 0, 12, 2, []string{"день подряд в деле", "К повторению: 12"}},
-		{"streak 1 trained yesterday with week", 1, true, 3, 10, 2, []string{"день подряд", "За неделю", "Продолжим?"}},
-		{"streak 2+ trained yesterday", 2, true, 0, 10, 2, []string{"Уже 2 дней подряд", "Продолжим?"}},
-		{"streak 2+ trained yesterday with week", 2, true, 1, 15, 4, []string{"Уже 2 дней подряд", "+1 слов в словаре"}},
-		{"streak broken invite back", 1, false, 0, 20, 5, []string{"отличный день, чтобы вернуться", "Начать?"}},
-		{"streak broken with week", 1, false, 2, 18, 4, []string{"вернуться", "За неделю ты уже добавил 2 слов"}},
-		{"no streak new user with week", 0, false, 1, 10, 2, []string{"За неделю", "Начать?"}},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			msg := svc.buildNotificationMessage(tt.streak, tt.trainedYesterday, tt.newCardsWeek, tt.dueCount, tt.estimatedMin)
-			for _, sub := range tt.wantContains {
-				if len(msg) == 0 {
-					t.Fatalf("buildNotificationMessage returned empty")
-				}
-				if !strings.Contains(msg, sub) {
-					t.Errorf("message %q should contain %q", msg, sub)
-				}
+		{"accuracy_up", repository.ReminderStats{Answers: 20, Correct: 18, PreviousAnswers: 20, PreviousCorrect: 12}},
+		{"accuracy_down", repository.ReminderStats{Answers: 20, Correct: 12, PreviousAnswers: 20, PreviousCorrect: 18}},
+		{"accurate", repository.ReminderStats{Answers: 20, Correct: 18}},
+		{"perfect", repository.ReminderStats{Answers: 20, Correct: 20}},
+		{"practice", repository.ReminderStats{Answers: 20, Correct: 8}},
+		{"pace_up", repository.ReminderStats{Answers: 40, Correct: 28, PreviousAnswers: 20, PreviousCorrect: 14}},
+		{"pace_down", repository.ReminderStats{Answers: 10, Correct: 7, PreviousAnswers: 20, PreviousCorrect: 14}},
+		{"pause", repository.ReminderStats{PreviousAnswers: 20}},
+		{"reading", repository.ReminderStats{TextsRead: 1}},
+		{"breadth", repository.ReminderStats{Words: 3, Answers: 4}},
+		{"week", repository.ReminderStats{Answers: 2, Correct: 2}},
+		{"due", repository.ReminderStats{}},
+	} {
+		t.Run(tc.group, func(t *testing.T) {
+			m := selectReminder(1, "2026-11-28", 21, tc.stats, nil)
+			if m.group != tc.group || strings.ContainsAny(m.text, "{}?") {
+				t.Fatalf("unexpected reminder %+v", m)
 			}
 		})
+	}
+	// Cold starts have only the queue. Exhaust every wording before repeating the first.
+	var history []string
+	for i := 0; i < len(reminderCopy["due"]); i++ {
+		m := selectReminder(1, "2026-11-28", 21, repository.ReminderStats{}, history)
+		if slices.Contains(history, m.id) || !strings.Contains(m.text, "21 карточка") {
+			t.Fatalf("unexpected fallback %+v after %v", m, history)
+		}
+		history = append([]string{m.id}, history...)
+	}
+	next := selectReminder(1, "2026-11-28", 21, repository.ReminderStats{}, history)
+	if next.id != history[len(history)-1] {
+		t.Fatalf("expected least recent wording, got %s", next.id)
 	}
 }
 
@@ -360,5 +360,82 @@ func TestNotificationService_DisableUserNotifications_InvalidSettingsJSON(t *tes
 	user, _ = userRepo.GetUserByTelegramID(1007)
 	if !strings.Contains(user.SettingsJSON, "never") {
 		t.Errorf("expected settings to contain never after disable, got %q", user.SettingsJSON)
+	}
+}
+
+func TestSelectReminderRotatesAcrossActivitiesBeforeReusingOne(t *testing.T) {
+	stats := repository.ReminderStats{
+		Answers: 20, Correct: 20, Words: 15,
+		GrammarAnswers: 10, GrammarCorrect: 9, GrammarFixed: 3,
+		TextsRead: 3, ReadingCategories: 2, ChatMessages: 8, LongestDialogue: 6,
+		TimedDays: 4, Minutes: 36, PeakMinutes: 12, PeakWeekday: 3, Journeys: 1,
+		VoiceTasks: 1, Sentences: 1, VerbForms: 4, DifferentVerbs: 2,
+	}
+	families := map[string]bool{}
+	var history []string
+	for range 9 {
+		m := selectReminder(1, "2026-11-28", 70, stats, history)
+		family := reminderFamily(m.group)
+		if m.text == "" || strings.ContainsAny(m.text, "{}") || families[family] {
+			t.Fatalf("rotation picked %+v after %v", m, history)
+		}
+		families[family] = true
+		history = append([]string{m.id}, history...)
+	}
+	if got := selectReminder(1, "2026-11-28", 0, repository.ReminderStats{Answers: 20}, nil); got.id != "" {
+		t.Fatalf("unexpected vocabulary-only reminder with no due cards: %+v", got)
+	}
+}
+
+func TestSelectReminderNonCardTopics(t *testing.T) {
+	for _, tc := range []struct {
+		group string
+		stats repository.ReminderStats
+	}{
+		{"grammar_fixed", repository.ReminderStats{GrammarFixed: 2}},
+		{"grammar_test", repository.ReminderStats{TestsPassed: 1}},
+		{"grammar_range", repository.ReminderStats{GrammarChapters: 3}},
+		{"grammar_strong", repository.ReminderStats{GrammarAnswers: 10, GrammarCorrect: 9}},
+		{"grammar_tricky", repository.ReminderStats{GrammarAnswers: 10, GrammarCorrect: 3}},
+		{"grammar_week", repository.ReminderStats{GrammarAnswers: 4}},
+		{"reading_range", repository.ReminderStats{TextsRead: 3, ReadingCategories: 2}},
+		{"reading_focus", repository.ReminderStats{TextsRead: 3, ReadingCategories: 1}},
+		{"reading_title", repository.ReminderStats{TextsRead: 1, LastText: "El parque"}},
+		{"reading", repository.ReminderStats{TextsRead: 1}},
+		{"chat_depth", repository.ReminderStats{ChatMessages: 8, LongestDialogue: 5}},
+		{"chat_scene", repository.ReminderStats{ChatMessages: 8, LongestDialogue: 5, LongestScene: "В кафе"}},
+		{"reading_levels", repository.ReminderStats{TextsRead: 2, LowestReadingLevel: "A2", HighestReadingLevel: "B1"}},
+		{"course_read_chat", repository.ReminderStats{TextsRead: 2, PreviousChatMessages: 8}},
+		{"chat_range", repository.ReminderStats{ChatMessages: 2, Scenarios: 2}},
+		{"chat_quiet", repository.ReminderStats{PreviousChatMessages: 7}},
+		{"chat_back", repository.ReminderStats{ChatMessages: 4, HadEarlierChat: true}},
+		{"chat_week", repository.ReminderStats{ChatMessages: 4}},
+		{"time_spread", repository.ReminderStats{Minutes: 37, PeakMinutes: 11, TimedDays: 4}},
+		{"time_peak", repository.ReminderStats{Minutes: 50, PeakMinutes: 30, PeakWeekday: 6, TimedDays: 3}},
+		{"time_up", repository.ReminderStats{Minutes: 40, PreviousMinutes: 24}},
+		{"time_down", repository.ReminderStats{Minutes: 24, PreviousMinutes: 55}},
+		{"time_week", repository.ReminderStats{Minutes: 75}},
+		{"time_pause", repository.ReminderStats{PreviousMinutes: 60}},
+		{"course_route", repository.ReminderStats{Journeys: 2}},
+		{"course_mix", repository.ReminderStats{GrammarAnswers: 2, ChatMessages: 4, TextsRead: 1}},
+		{"voice_week", repository.ReminderStats{VoiceTasks: 2}},
+		{"voice_retry", repository.ReminderStats{VoiceRetriesPassed: 1}},
+		{"verbs_week", repository.ReminderStats{VerbForms: 4, DifferentVerbs: 2}},
+		{"verbs_one", repository.ReminderStats{VerbForms: 4, DifferentVerbs: 1, SingleVerb: "salir"}},
+		{"writing_week", repository.ReminderStats{Sentences: 2}},
+		{"writing_clean", repository.ReminderStats{CleanSentences: 2, Sentences: 4}},
+	} {
+		t.Run(tc.group, func(t *testing.T) {
+			m := selectReminder(1, "2026-11-28", 0, tc.stats, nil)
+			if m.group != tc.group || m.text == "" {
+				t.Fatalf("wrong topic: %+v", m)
+			}
+			for _, pattern := range reminderCopy[tc.group] {
+				text := renderReminderText(pattern, 0, tc.stats)
+				if strings.ContainsAny(text, "{}") || strings.Contains(text, "карточ") {
+					t.Fatalf("wrong wording: %s", text)
+				}
+			}
+		})
 	}
 }

@@ -39,4 +39,6 @@ type UserSettings struct {
 	// The web UI saves a cumulative ladder (see SpanishVerbScopeLadder), e.g. presente+pretérito.
 	// Keys match Jehle DB: "es.<tense>.<mood>" such as "es.presente.indicativo", "es.pretérito.indicativo".
 	EnabledVerbScopes []string `json:"enabled_verb_scopes,omitempty"`
+
+	RecentNotificationTemplates []string `json:"recent_notification_templates,omitempty"`
 }

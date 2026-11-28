@@ -99,16 +99,29 @@ func TestNotificationService_SendNotification(t *testing.T) {
 	bot := newTestBotNS(client)
 	service := NewNotificationService(bot, userRepo, userCardRepo, nudgeRepo, sessionRepo, logger)
 
+	service.SetSiteURL("https://study.example")
 	err = service.sendNotificationIfNeeded(user, time.Now())
 	if err != nil {
 		t.Fatalf("sendNotificationIfNeeded error: %v", err)
 	}
 
-	if got := client.lastParams.Get("text"); !strings.Contains(got, "К повторению") {
+	if got := client.lastParams.Get("text"); !strings.Contains(got, "10 карточек") {
 		t.Fatalf("expected notification message, got %q", got)
 	}
 
-	// Message should still contain core CTA
+	var keyboard tgbotapi.InlineKeyboardMarkup
+	if err := json.Unmarshal([]byte(client.lastParams.Get("reply_markup")), &keyboard); err != nil {
+		t.Fatal(err)
+	}
+	if len(keyboard.InlineKeyboard) != 1 {
+		t.Fatalf("unexpected keyboard: %+v", keyboard)
+	}
+	row := keyboard.InlineKeyboard[0]
+	if len(row) != 2 || row[0].URL == nil || *row[0].URL != "https://study.example" ||
+		row[1].CallbackData == nil || *row[1].CallbackData != "notification_unsubscribe" {
+		t.Fatalf("unexpected reminder actions: %+v", row)
+	}
+
 	hasNudge, err := nudgeRepo.HasNudgeToday(user.ID, time.Now().Format("2006-01-02"))
 	if err != nil {
 		t.Fatalf("HasNudgeToday error: %v", err)
@@ -185,7 +198,7 @@ func TestNotificationService_SkipsWhenDueCardsLessThanTen(t *testing.T) {
 	}
 }
 
-func TestNotificationService_MessageContainsStreakWhenTrainedYesterday(t *testing.T) {
+func TestNotificationService_EmptySessionsDoNotInventProgress(t *testing.T) {
 	logger, _ := zap.NewDevelopment()
 	db := testutil.SetupTestDatabase(t)
 	conn := db.GetConnection()
@@ -237,11 +250,25 @@ func TestNotificationService_MessageContainsStreakWhenTrainedYesterday(t *testin
 	if text == "" {
 		t.Fatal("expected notification to be sent")
 	}
-	if !strings.Contains(text, "дней подряд") && !strings.Contains(text, "так держать") {
-		t.Errorf("expected encouraging streak phrase in message, got %q", text)
+	if !strings.Contains(text, "10 карточек") || strings.Contains(text, "подряд") {
+		t.Fatalf("empty sessions should only trigger a queue reminder, got %q", text)
 	}
-	if !strings.Contains(text, "К повторению") {
-		t.Errorf("expected due count in message, got %q", text)
+	updated, err := userRepo.GetUserByID(user.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var settings models.UserSettings
+	if err := json.Unmarshal([]byte(updated.SettingsJSON), &settings); err != nil {
+		t.Fatal(err)
+	}
+	if len(settings.RecentNotificationTemplates) != 1 {
+		t.Fatal("missing delivered variant")
+	}
+	if err := svc.sendNotificationIfNeeded(updated, now.AddDate(0, 0, 1)); err != nil {
+		t.Fatal(err)
+	}
+	if client.lastParams.Get("text") == text {
+		t.Fatal("repeated yesterday's reminder")
 	}
 }
 
@@ -546,11 +573,27 @@ func TestNotificationService_UsesSavedCourseAndPreservesSelection(t *testing.T) 
 	}
 
 	addCards("es_ru", 10)
+	// Spanish reaches 90% from 60%. Mixing the English misses would reverse the trend.
+	for _, bucket := range []struct {
+		course        string
+		days, correct int
+	}{{"es_ru", 9, 6}, {"es_ru", 3, 9}, {"en_ru", 3, 0}} {
+		_, err := db.Exec(`
+			INSERT INTO review_events (user_id,user_card_id,direction,answered_at,is_correct)
+			SELECT ?, card.id, 'en_to_ru', ?, CASE WHEN n <= ? THEN 1 ELSE 0 END
+			FROM generate_series(1,10) n CROSS JOIN (
+				SELECT uc.id FROM user_cards uc JOIN training_cards tc ON tc.id=uc.training_card_id
+				WHERE uc.user_id=? AND tc.course_code=? LIMIT 1
+			) card`, user.ID, now.AddDate(0, 0, -bucket.days), bucket.correct, user.ID, bucket.course)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := svc.sendNotificationIfNeeded(user, now); err != nil {
 		t.Fatal(err)
 	}
 	msg := client.lastParams.Get("text")
-	for _, want := range []string{"испанский", "К повторению: 10 ", "За неделю +10 слов"} {
+	for _, want := range []string{"испанский", "60%", "90%"} {
 		if !strings.Contains(msg, want) {
 			t.Fatalf("reminder missing %q: %s", want, msg)
 		}
@@ -558,5 +601,58 @@ func TestNotificationService_UsesSavedCourseAndPreservesSelection(t *testing.T) 
 	code, err := courses.ResolveCurrentCourseCode(ctx, user.ID, "en_ru")
 	if err != nil || code != "es_ru" {
 		t.Fatalf("course after sending = %q, %v", code, err)
+	}
+}
+
+func TestNotificationService_TimeWithoutCardsAndNoReminderAfterPractice(t *testing.T) {
+	db := testutil.SetupTestDB(t)
+	log := zap.NewNop()
+	users := repository.NewUserRepository(db, log)
+	user, err := users.GetOrCreateUser(7102)
+	if err != nil {
+		t.Fatal(err)
+	}
+	courses := repository.NewCourseRepository(db, log)
+	course, err := courses.SelectCurrentCourse(context.Background(), user.ID, "es_ru")
+	if err != nil {
+		t.Fatal(err)
+	}
+	madrid, err := time.LoadLocation("Europe/Madrid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 10, 28, 19, 0, 0, 0, madrid)
+	_, err = db.Exec(`INSERT INTO daily_course_stats(user_course_id,local_date,active_seconds) VALUES (?,?,4500)`,
+		course.UserCourse.ID, now.AddDate(0, 0, -1).Format(time.DateOnly))
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := &mockTelegramClientNS{}
+	svc := NewNotificationService(newTestBotNS(client), users, repository.NewUserCardRepository(db, log),
+		repository.NewNudgeRepository(db, log), repository.NewSessionRepository(db, log), log)
+	svc.SetCourses(courses, "en_ru")
+	if err := svc.sendNotificationIfNeeded(user, now); err != nil || !strings.Contains(client.lastParams.Get("text"), "1 ч 15 мин") {
+		t.Fatalf("time-only reminder: %v, %v", client.lastParams, err)
+	}
+	user, err = users.GetUserByTelegramID(user.TelegramID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.lastParams = nil
+	if err := svc.sendNotificationIfNeeded(user, now.AddDate(0, 0, 1)); err != nil || client.lastParams != nil {
+		t.Fatalf("same sole fact the next day: %v, %v", client.lastParams, err)
+	}
+	later := now.AddDate(0, 0, 3)
+	// An English grammar answer at 00:05 local is still on yesterday's UTC date.
+	_, err = db.Exec(`INSERT INTO grammar_attempts(user_id,language,course_id,chapter_id,theory_block_id,question_id,is_correct,answered_at)
+		VALUES (?,'en','en','1','1','1',true,?)`, user.ID, time.Date(later.Year(), later.Month(), later.Day(), 0, 5, 0, 0, madrid))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.sendNotificationIfNeeded(user, later); err != nil || client.lastParams != nil {
+		t.Fatalf("reminder after studying grammar today: %v, %v", client.lastParams, err)
+	}
+	if err := svc.sendNotificationIfNeeded(user, later.AddDate(0, 0, 1)); err != nil || client.lastParams == nil {
+		t.Fatalf("time-only reminder should resume: %v, %v", client.lastParams, err)
 	}
 }

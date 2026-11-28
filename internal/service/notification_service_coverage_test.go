@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -78,9 +79,7 @@ func TestNotificationService_SendNotificationIfNeeded_HasNudgeTodayError(t *test
 	}
 }
 
-// TestNotificationService_SendNotificationIfNeeded_GetTodaySessionCountError covers lines 208-213
-// (GetTodaySessionCount error path — returns wrapped error).
-func TestNotificationService_SendNotificationIfNeeded_GetTodaySessionCountError(t *testing.T) {
+func TestNotificationService_SendNotificationIfNeeded_ActivityTodayError(t *testing.T) {
 	logger, _ := zap.NewDevelopment()
 	db := testutil.SetupTestDB(t)
 
@@ -106,7 +105,7 @@ func TestNotificationService_SendNotificationIfNeeded_GetTodaySessionCountError(
 
 	err = svc.sendNotificationIfNeeded(user, userNow)
 	if err == nil {
-		t.Error("expected error from GetTodaySessionCount, got nil")
+		t.Error("expected error from HasReminderActivityToday, got nil")
 	}
 }
 
@@ -142,9 +141,7 @@ func TestNotificationService_SendNotificationIfNeeded_GetDueCountError(t *testin
 	}
 }
 
-// TestNotificationService_SendNotificationIfNeeded_EstimatedMinutesLessThanOne covers lines 228-230
-// (estimatedMinutes < 1 clamped to 1).
-func TestNotificationService_SendNotificationIfNeeded_EstimatedMinutesLessThanOne(t *testing.T) {
+func TestNotificationService_SendNotificationIfNeeded_ExactlyTenCards(t *testing.T) {
 	logger, _ := zap.NewDevelopment()
 	db := testutil.SetupTestDatabase(t)
 
@@ -164,12 +161,6 @@ func TestNotificationService_SendNotificationIfNeeded_EstimatedMinutesLessThanOn
 	_ = userRepo.UpdateUserSettings(user.ID, string(js))
 	user, _ = userRepo.GetUserByTelegramID(20004)
 
-	// Create exactly 10 due cards (10 * 15 / 60 = 2 minutes, but with 10 cards it's 2 min)
-	// To get estimatedMinutes < 1 we need dueCount < 4 but dueCount >= 10 is required.
-	// Actually 10 * 15 / 60 = 2, so this path requires dueCount < 4.
-	// Since dueCount must be >= 10 to proceed, estimatedMinutes will always be >= 2.
-	// This branch (lines 228-230) is unreachable in practice.
-	// We still exercise the code path by creating 10 cards and verifying no error.
 	wordID, _ := wordRepo.UpsertWordCardLemma(&models.WordCard{Word: "estmin"})
 	for i := 0; i < 10; i++ {
 		cardID, _ := trainingCardRepo.CreateTrainingCard(&models.TrainingCard{
@@ -193,10 +184,7 @@ func TestNotificationService_SendNotificationIfNeeded_EstimatedMinutesLessThanOn
 	}
 }
 
-// TestNotificationService_SendNotificationIfNeeded_GetTrainingStreakError covers lines 234-237
-// (GetTrainingStreak error — logs warn, uses streak=0, trainedYesterday=false).
-// We use sqlmock to allow GetTodaySessionCount to succeed (returns 0) but make GetTrainingStreak fail.
-func TestNotificationService_SendNotificationIfNeeded_GetTrainingStreakError(t *testing.T) {
+func TestNotificationService_SendNotificationIfNeeded_StatsUnavailable(t *testing.T) {
 	logger, _ := zap.NewDevelopment()
 	db := testutil.SetupTestDatabase(t)
 
@@ -227,18 +215,18 @@ func TestNotificationService_SendNotificationIfNeeded_GetTrainingStreakError(t *
 		})
 	}
 
-	// Use sqlmock: GetTodaySessionCount succeeds (returns 0), GetTrainingStreak fails
+	// Test the fallback when weekly statistics are unavailable.
 	mockDB, mock, mockErr := sqlmock.New()
 	if mockErr != nil {
 		t.Fatalf("sqlmock.New: %v", mockErr)
 	}
 	defer mockDB.Close()
 
-	// GetTodaySessionCount: SELECT COUNT(*) returns 0
-	mock.ExpectQuery(`SELECT COUNT\(\*\) FROM training_sessions`).
-		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
-	// GetTrainingStreak: fails
-	mock.ExpectQuery(`SELECT`).WillReturnError(sql.ErrConnDone)
+	// The learner has not practised today.
+	mock.ExpectQuery(`WITH enrolled AS .*SELECT EXISTS`).
+		WillReturnRows(sqlmock.NewRows([]string{"active"}).AddRow(false))
+	// Weekly statistics are unavailable.
+	mock.ExpectQuery(`WITH enrolled AS .*reviews AS`).WillReturnError(sql.ErrConnDone)
 
 	sessionRepo := repository.NewSessionRepository(mockDB, logger)
 
@@ -247,58 +235,16 @@ func TestNotificationService_SendNotificationIfNeeded_GetTrainingStreakError(t *
 	svc := NewNotificationService(bot, userRepo, userCardRepo, nudgeRepo, sessionRepo, logger)
 	userNow := time.Now().UTC()
 
-	// Should not error — streak error is just a warn, uses neutral message
+	// Failed statistics fall back to the known due count.
 	err = svc.sendNotificationIfNeeded(user, userNow)
 	if err != nil {
-		t.Fatalf("sendNotificationIfNeeded should not error on streak error, got: %v", err)
+		t.Fatalf("sendNotificationIfNeeded should fall back on stats error, got: %v", err)
 	}
-}
-
-// TestNotificationService_SendNotificationIfNeeded_CountNewCardsSinceError covers lines 246-249
-// (CountNewCardsSince error — logs warn, uses newCardsWeek=0).
-// We use sqlmock: GetDueCount succeeds (returns 10), CountNewCardsSince fails.
-func TestNotificationService_SendNotificationIfNeeded_CountNewCardsSinceError(t *testing.T) {
-	logger, _ := zap.NewDevelopment()
-	db := testutil.SetupTestDatabase(t)
-
-	userRepo := repository.NewUserRepository(db.GetConnection(), logger)
-	nudgeRepo := repository.NewNudgeRepository(db.GetConnection(), logger)
-	sessionRepo := repository.NewSessionRepository(db.GetConnection(), logger)
-
-	user, err := userRepo.GetOrCreateUser(20006)
-	if err != nil {
-		t.Fatalf("GetOrCreateUser: %v", err)
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
 	}
-	settings := models.UserSettings{NotificationFrequency: "daily"}
-	js, _ := json.Marshal(settings)
-	_ = userRepo.UpdateUserSettings(user.ID, string(js))
-	user, _ = userRepo.GetUserByTelegramID(20006)
-
-	// Use sqlmock: GetDueCount returns 10, CountNewCardsSince fails
-	mockDB, mock, mockErr := sqlmock.New()
-	if mockErr != nil {
-		t.Fatalf("sqlmock.New: %v", mockErr)
-	}
-	defer mockDB.Close()
-
-	// GetDueCount: SELECT COUNT(*) returns 10
-	mock.ExpectQuery(`SELECT COUNT\(\*\) FROM user_cards`).
-		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(10))
-	// CountNewCardsSince: fails
-	mock.ExpectQuery(`SELECT COUNT\(\*\) FROM user_cards`).
-		WillReturnError(sql.ErrConnDone)
-
-	userCardRepo := repository.NewUserCardRepository(mockDB, logger)
-
-	client := &mockTelegramClientNS{}
-	bot := newTestBotNS(client)
-	svc := NewNotificationService(bot, userRepo, userCardRepo, nudgeRepo, sessionRepo, logger)
-	userNow := time.Now().UTC()
-
-	// Should not error — CountNewCardsSince error is just a warn
-	err = svc.sendNotificationIfNeeded(user, userNow)
-	if err != nil {
-		t.Fatalf("sendNotificationIfNeeded should not error on CountNewCardsSince failure, got: %v", err)
+	if !strings.Contains(client.lastParams.Get("text"), "10 карточек") {
+		t.Fatal(client.lastParams)
 	}
 }
 
@@ -542,7 +488,7 @@ func TestNotificationService_SendNotificationIfNeeded_SessionCountPositive(t *te
 	settingsJSON, _ := json.Marshal(models.UserSettings{NotificationFrequency: "daily"})
 	_ = userRepo.UpdateUserSettings(user.ID, string(settingsJSON))
 
-	// Create a session for today so GetTodaySessionCount > 0
+	// A vocabulary session already started today.
 	_, err = db.GetConnection().Exec(
 		`INSERT INTO training_sessions (user_id, source, planned_count, done_count, session_json)
 		 VALUES ($1, 'review', 1, 1, '{}')`,

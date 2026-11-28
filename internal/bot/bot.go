@@ -412,6 +412,8 @@ func New(cfg *config.Config, log *zap.Logger) (*Bot, error) {
 	notificationService.SetSiteURL(cfg.WebApp.PublicURL)
 	if cfg.Training.MultiCourse || courseRepo.HasMultipleWordCourses(context.Background()) {
 		notificationService.SetCourses(courseRepo, defaultCourseCode)
+	} else {
+		notificationService.SetCourses(nil, defaultCourseCode)
 	}
 
 	// Create daily sentence-composition worker after grammar repositories are wired below:

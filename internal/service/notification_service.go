@@ -187,8 +187,8 @@ func (s *NotificationService) sendNotificationIfNeeded(user *models.User, userNo
 	}
 
 	// Check notification frequency setting
-	if settings.NotificationFrequency == "never" {
-		return nil // User disabled notifications
+	if settings.NotificationFrequency == "never" || settings.LastNotificationDate == localDate {
+		return nil
 	}
 
 	// Check if we should send based on frequency
@@ -198,12 +198,9 @@ func (s *NotificationService) sendNotificationIfNeeded(user *models.User, userNo
 		if err == nil && days > 0 {
 			// Check last notification date
 			if settings.LastNotificationDate != "" {
-				lastDate, err := time.Parse("2006-01-02", settings.LastNotificationDate)
-				if err == nil {
-					daysSinceLast := int(userNow.Sub(lastDate).Hours() / 24)
-					if daysSinceLast < days {
-						return nil // Not enough days passed
-					}
+				lastDate, err := time.ParseInLocation("2006-01-02", settings.LastNotificationDate, userNow.Location())
+				if err == nil && userNow.Before(lastDate.AddDate(0, 0, days)) {
+					return nil
 				}
 			}
 		}
@@ -219,11 +216,11 @@ func (s *NotificationService) sendNotificationIfNeeded(user *models.User, userNo
 	}
 
 	// Check if user already trained today
-	sessionCount, err := s.sessionRepo.GetTodaySessionCount(user.ID, localDate)
+	activeToday, err := s.sessionRepo.HasReminderActivityToday(user.ID, userNow)
 	if err != nil {
-		return fmt.Errorf("failed to check session count: %w", err)
+		return fmt.Errorf("failed to check activity today: %w", err)
 	}
-	if sessionCount > 0 {
+	if activeToday {
 		return nil // Already trained today
 	}
 
@@ -239,33 +236,34 @@ func (s *NotificationService) sendNotificationIfNeeded(user *models.User, userNo
 		return fmt.Errorf("failed to get due count: %w", err)
 	}
 
-	if dueCount < 10 {
-		return nil // Not enough cards due for a notification
+	if s.bot == nil {
+		return nil
 	}
-
-	// Estimate time (dueCount >= 10 ensures estimatedMinutes >= 2)
-	avgSecondsPerCard := 15 // Default estimate
-	estimatedMinutes := (dueCount * avgSecondsPerCard) / 60
-
-	// Streak and "trained yesterday" (in user timezone)
-	streak, trainedYesterday, err := s.sessionRepo.GetTrainingStreak(user.ID, user.Timezone, localDate)
+	statsCourse := courseCode
+	if statsCourse == "" {
+		statsCourse = s.defaultCourse
+	}
+	stats, err := s.sessionRepo.GetReminderStats(user.ID, statsCourse, courseCode, userNow)
 	if err != nil {
-		s.logger.Warn("failed to get training streak, using neutral message", zap.Int64("user_id", user.ID), zap.Error(err))
-		streak, trainedYesterday = 0, false
+		s.logger.Warn("failed to load reminder statistics", zap.Int64("user_id", user.ID), zap.Error(err))
+		stats = repository.ReminderStats{}
 	}
-
-	// New cards in the last 7 days (user's local week)
-	weekStart := time.Date(userNow.Year(), userNow.Month(), userNow.Day(), 0, 0, 0, 0, userNow.Location()).AddDate(0, 0, -7)
-	newCardsWeek, err := s.userCardRepo.CountNewCardsSinceForCourse(user.ID, courseCode, weekStart)
-	if err != nil {
-		s.logger.Warn("failed to count new cards for week", zap.Int64("user_id", user.ID), zap.Error(err))
-		newCardsWeek = 0
+	variant := selectReminder(user.ID, localDate, dueCount, stats, settings.RecentNotificationTemplates)
+	if variant.id == "" {
+		return nil
 	}
-
-	message := s.buildNotificationMessage(streak, trainedYesterday, newCardsWeek, dueCount, estimatedMinutes)
-
-	if lang := TargetLangFromCourseCode(courseCode); lang != "" {
-		message = "Пора повторить " + learning.TargetLangNameRUAccusative(lang) + ".\n\n" + message
+	// A single statistic can remain eligible all week. Give it a break if there is
+	// no other topic and no vocabulary queue to fall back on.
+	if dueCount < 10 && len(settings.RecentNotificationTemplates) != 0 &&
+		strings.HasPrefix(settings.RecentNotificationTemplates[0], variant.group+".") {
+		last, err := time.ParseInLocation(time.DateOnly, settings.LastNotificationDate, userNow.Location())
+		if err == nil && userNow.Before(last.AddDate(0, 0, 3)) {
+			return nil
+		}
+	}
+	message := variant.text
+	if lang := TargetLangFromCourseCode(statsCourse); lang != "" {
+		message = "Твой " + learning.TargetLangNameRUAccusative(lang) + "\n" + message
 	}
 
 	// Training now happens on the website: the call-to-action links to the site instead of
@@ -284,14 +282,6 @@ func (s *NotificationService) sendNotificationIfNeeded(user *models.User, userNo
 		keyboard = tgbotapi.NewInlineKeyboardMarkup(
 			tgbotapi.NewInlineKeyboardRow(unsubscribeBtn),
 		)
-	}
-
-	if s.bot == nil {
-		s.logger.Warn("cannot send notification: Telegram bot not initialized",
-			zap.Int64("user_id", user.ID),
-			zap.Int64("telegram_id", user.TelegramID),
-		)
-		return nil // Silently skip if bot is not available
 	}
 
 	msg := tgbotapi.NewMessage(user.TelegramID, message)
@@ -315,9 +305,13 @@ func (s *NotificationService) sendNotificationIfNeeded(user *models.User, userNo
 		s.logger.Warn("failed to record nudge", zap.Error(err))
 	}
 
-	// Update last notification date in user settings
-	if _, err := s.userRepo.PatchUserSettings(user.ID, map[string]any{"last_notification_date": localDate}); err != nil {
-		s.logger.Warn("failed to update last notification date", zap.Error(err))
+	// Record rotation only after Telegram confirms delivery, alongside the existing frequency marker.
+	const historyLimit = 28
+	recent := append([]string{variant.id}, settings.RecentNotificationTemplates[:min(len(settings.RecentNotificationTemplates), historyLimit-1)]...)
+	if _, err := s.userRepo.PatchUserSettings(user.ID, map[string]any{
+		"last_notification_date": localDate, "recent_notification_templates": recent,
+	}); err != nil {
+		s.logger.Warn("failed to update notification history", zap.Error(err))
 	}
 
 	s.logger.Info("sent training notification",
@@ -327,52 +321,6 @@ func (s *NotificationService) sendNotificationIfNeeded(user *models.User, userNo
 	)
 
 	return nil
-}
-
-// buildNotificationMessage builds an encouraging notification text from streak, weekly growth and due count.
-func (s *NotificationService) buildNotificationMessage(streak int, trainedYesterday bool, newCardsWeek, dueCount, estimatedMinutes int) string {
-	minWord := "минут"
-	if estimatedMinutes == 1 {
-		minWord = "минута"
-	} else if estimatedMinutes >= 2 && estimatedMinutes <= 4 {
-		minWord = "минуты"
-	}
-	cardsPhrase := fmt.Sprintf("К повторению: %d карточек (~%d %s). ", dueCount, estimatedMinutes, minWord)
-
-	weekLine := ""
-	if newCardsWeek > 0 {
-		weekLine = fmt.Sprintf("За неделю +%d слов в твоём словаре — каждый шаг считается. ", newCardsWeek)
-	}
-
-	// Есть серия (тренировался вчера и подряд до этого)
-	if trainedYesterday && streak >= 1 {
-		if streak >= 2 {
-			prefix := fmt.Sprintf("Уже %d дней подряд занимаешься — так держать! ", streak)
-			if newCardsWeek > 0 {
-				return prefix + fmt.Sprintf("За неделю +%d слов в словаре — здорово! ", newCardsWeek) + cardsPhrase + "Продолжим?"
-			}
-			return prefix + cardsPhrase + "Продолжим?"
-		}
-		// streak == 1
-		if newCardsWeek > 0 {
-			return "Ты уже день подряд в деле. " + weekLine + cardsPhrase + "Продолжим?"
-		}
-		return "Ты уже день подряд в деле. " + cardsPhrase + "Начать?"
-	}
-
-	// Вчера не занимался: приглашение вернуться (если была серия) или нейтральное сообщение (новый/без серии)
-	if streak > 0 {
-		// Серия прервалась — мягко приглашаем вернуться
-		if newCardsWeek > 0 {
-			return fmt.Sprintf("Сегодня отличный день, чтобы вернуться. За неделю ты уже добавил %d слов — давай не останавливаться. ", newCardsWeek) + cardsPhrase + "Начать?"
-		}
-		return "Сегодня отличный день, чтобы вернуться: " + cardsPhrase + "Начать?"
-	}
-	// Нет серии / новый пользователь
-	if newCardsWeek > 0 {
-		return weekLine + cardsPhrase + "Начать?"
-	}
-	return cardsPhrase + "Начать?"
 }
 
 func (s *NotificationService) shouldDisableNotificationsOnError(err error) bool {
