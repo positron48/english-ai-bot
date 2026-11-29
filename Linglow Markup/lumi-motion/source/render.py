@@ -269,7 +269,7 @@ def accents(name, t):
     return a.finish()
 
 
-def render(name):
+def render(name, effects=accents, destination=OUT, pose=puppet):
     filename, width, (ox,oy), count = SCENES[name]
     path = ROOT/"source/lumi-dictionary.webp" if name=="search" else ART/f"lumi-{filename}.png"
     with Image.open(path) as original:
@@ -280,19 +280,19 @@ def render(name):
     for i in range(count):
         t=i/count
         frame=Image.new("RGBA",(SIZE,SIZE))
-        frame.alpha_composite(puppet(base,prop,name,t),(ox,oy))
-        frame.alpha_composite(accents(name,t))
+        frame.alpha_composite(pose(base,prop,name,t),(ox,oy))
+        frame.alpha_composite(effects(name,t))
         frames.append(frame)
-    frames[count//2].save(OUT/f"{name}-still.webp",quality=88,method=6)
+    frames[count//2].save(destination/f"{name}-still.webp",quality=88,method=6)
     # In the audio loop the stationary paint extends behind the palm. Lossless
     # frames keep even that narrow stationary edge identical after decoding.
     lossless = name == "audio"
-    frames[0].save(OUT/f"{name}.webp",save_all=True,append_images=frames[1:],
+    frames[0].save(destination/f"{name}.webp",save_all=True,append_images=frames[1:],
                    duration=STEP_MS,loop=0,lossless=lossless,quality=77,method=5,alpha_quality=90)
     compact = [frame.resize((168,168), Image.Resampling.LANCZOS) for frame in frames[::2]]
-    compact[0].save(OUT/f"{name}-compact.webp", save_all=True, append_images=compact[1:],
+    compact[0].save(destination/f"{name}-compact.webp", save_all=True, append_images=compact[1:],
                     duration=STEP_MS*2, loop=0, lossless=lossless, quality=76, method=5)
-    return name, (OUT/f"{name}.webp").stat().st_size
+    return name, (destination/f"{name}.webp").stat().st_size
 
 
 if __name__ == "__main__":

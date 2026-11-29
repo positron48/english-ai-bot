@@ -27,8 +27,12 @@
   <main class="shell">
     <header class="intro">
       <h1><em>Lumi</em> в движении</h1>
-      <p>Шесть историй о том, чем занят Lumi, пока вы ждёте.</p>
+      <p>Шесть сцен Lumi. Выберите сцену и переключайте версии, чтобы сравнить движения.</p>
     </header>
+    <div class="editions" role="group" aria-label="Версия анимаций">
+      <button type="button" data-edition="story" aria-pressed="true" aria-controls="preview tiles">Новый вариант</button>
+      <button type="button" data-edition="release" aria-pressed="false" aria-controls="preview tiles">В релизе 0.12.247</button>
+    </div>
     <section class="player" id="preview" aria-label="Просмотр выбранной сцены">
       <div class="stage" id="stage">
         <div class="terrace terrace-a" aria-hidden="true"></div><div class="terrace terrace-b" aria-hidden="true"></div>
@@ -36,7 +40,7 @@
           <button type="button" id="sunny" aria-label="Светлый фон" title="Светлый фон" aria-pressed="true"><svg class="icon"><use href="#sun"/></svg></button>
           <button type="button" id="night" aria-label="Тёмный фон" title="Тёмный фон" aria-pressed="false"><svg class="icon"><use href="#moon"/></svg></button>
         </div>
-        <img id="hero-art" width="336" height="336" src="assets/card-still.webp" alt="">
+        <img id="hero-art" width="336" height="336" src="assets/story/card-still.webp" alt="">
         <p class="sample" id="sample">Создаю карточку слова…</p>
       </div>
       <div class="detail" aria-live="polite" aria-atomic="true">
@@ -45,12 +49,12 @@
           <button type="button" id="next-scene" aria-label="Следующая сцена" title="Следующая сцена"><svg class="icon"><use href="#next"/></svg></button></div>
         </div>
         <div class="scene-copy"><h2 id="scene-title">Карточка слова</h2>
-          <p id="description">Lumi записывает новое слово. Рядом из-под карандаша появляется карточка с рисунком и двумя строчками.</p>
+          <p id="description">Карточка вылетает из блокнота, переворачивается в воздухе и заполняется двумя строчками.</p>
         </div>
         <div class="export">
           <label for="size" class="caption">Размер изображения</label>
           <select id="size"><option value="full">336 × 336 px</option><option value="compact">168 × 168 px</option></select>
-          <a id="download-scene" class="download" href="assets/card.webp" download="lumi-card.webp"><svg class="icon"><use href="#download"/></svg>Скачать WebP</a>
+          <a id="download-scene" class="download" href="assets/story/card.webp" download="lumi-card.webp"><svg class="icon"><use href="#download"/></svg>Скачать WebP</a>
           <p class="format"><span id="duration">3,6 с</span> за цикл <span aria-hidden="true">·</span> Прозрачный фон</p>
         </div>
       </div>
@@ -60,7 +64,7 @@
       <div class="tiles" id="tiles"></div>
     </section>
     <noscript><p>Для переключения сцен включите JavaScript. Анимации доступны отдельными файлами.</p>
-      <a href="assets/card.webp">Карточка</a> · <a href="assets/plan.webp">План</a> · <a href="assets/search.webp">Поиск</a> · <a href="assets/check.webp">Проверка</a> · <a href="assets/dialogue.webp">Диалог</a> · <a href="assets/audio.webp">Аудио</a>
+      <a href="assets/story/card.webp">Карточка</a> · <a href="assets/story/plan.webp">План</a> · <a href="assets/story/search.webp">Поиск</a> · <a href="assets/story/check.webp">Проверка</a> · <a href="assets/story/dialogue.webp">Диалог</a> · <a href="assets/story/audio.webp">Аудио</a>
     </noscript>
   </main>
 </body></html>

@@ -1,15 +1,21 @@
 const scenes = [
   { id: 'card', name: 'Карточка слова', message: 'Создаю карточку слова…', duration: '3,6', tint: '#e1e9d1', mist: '#f5f3db',
+    storyDescription: 'Карточка вылетает из блокнота, переворачивается в воздухе и заполняется двумя строчками.',
     description: 'Lumi водит карандашом по странице. Рядом появляется карточка с рисунком, и на ней проступают две строчки.' },
   { id: 'plan', name: 'План тренировок', message: 'Собираю план тренировок…', duration: '4,2', tint: '#e8e4c9', mist: '#f8f3db',
+    storyDescription: 'Огонёк проходит четыре отметки на карте. У флажка расходится золотое кольцо.',
     description: 'Lumi сверяется с компасом. Путь от занятия к занятию постепенно доходит до флажка на карте.' },
   { id: 'search', name: 'Поиск слова', message: 'Ищу значение слова…', duration: '3,8', tint: '#dbe9dd', mist: '#edf2df',
+    storyDescription: 'Блик скользит по стеклу лупы. На найденной строке словаря выдвигается закладка с буквами.',
     description: 'Lumi ведёт лупой над раскрытым словарём. Подсветка скользит по строчкам, пока он ищет нужное значение.' },
   { id: 'check', name: 'Проверка ответа', message: 'Проверяю ответ…', duration: '3,4', tint: '#ede3d0', mist: '#fbefdd',
+    storyDescription: 'Lumi ставит отметку карандашом. Рядом опускается печать, расправляются ленты и появляется галочка.',
     description: 'Lumi перебирает пункты в списке. Карандаш покачивается, а рядом в два штриха появляется галочка.' },
   { id: 'dialogue', name: 'Подготовка диалога', message: 'Готовлю реплику…', duration: '4,0', tint: '#e9dedf', mist: '#f6ebdd',
+    storyDescription: 'Lumi приподнимает чашку. Струйка пара завивается в облачко, в котором по очереди загораются три точки.',
     description: 'Пока собеседник подбирает слова, Lumi приподнимает чашку. Над ней вьётся пар, а в облачке оживают три точки.' },
   { id: 'audio', name: 'Разбор аудио', message: 'Слушаю запись…', duration: '3,2', tint: '#dbe6e7', mist: '#edf2e7',
+    storyDescription: 'Две звуковые волны бегут к уху Lumi. Ладонь слегка поднимается и опускается в такт записи.',
     description: 'Lumi чуть поднимает и опускает ладонь у уха. Звуковая волна бежит к нему в такт записи.' },
 ];
 
@@ -19,12 +25,15 @@ const size = el('size');
 const stage = el('stage');
 const hero = el('hero-art');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const editions = document.querySelectorAll('[data-edition]');
+let edition = 'story';
 let current = 0;
 let motionOverride = false;
 motion.checked = !reduced.matches;
 
 function asset(id, variant) {
-  return 'assets/' + id + (variant === 'full' ? '' : '-' + variant) + '.webp';
+  const directory = edition === 'story' ? 'assets/story/' : 'assets/';
+  return directory + id + (variant === 'full' ? '' : '-' + variant) + '.webp';
 }
 
 function showArt() {
@@ -39,7 +48,7 @@ function downloadLink() {
   const id = scenes[current].id;
   const link = el('download-scene');
   link.href = asset(id, size.value);
-  link.download = 'lumi-' + id + '-' + (size.value === 'compact' ? '168' : '336') + '.webp';
+  link.download = 'lumi-' + edition + '-' + id + '-' + (size.value === 'compact' ? '168' : '336') + '.webp';
 }
 
 function showScene(index) {
@@ -47,7 +56,7 @@ function showScene(index) {
   const scene = scenes[current];
   el('scene-title').textContent = scene.name;
   el('sample').textContent = scene.message;
-  el('description').textContent = scene.description;
+  el('description').textContent = edition === 'story' ? scene.storyDescription : scene.description;
   el('duration').textContent = scene.duration + ' с';
   el('position').textContent = 'Сцена ' + String(current+1).padStart(2,'0') + ' / ' + String(scenes.length).padStart(2,'0');
   stage.style.setProperty('--tint', scene.tint);
@@ -81,7 +90,9 @@ const tiles = scenes.map((scene,i) => {
   return button;
 });
 
-function readHash() {
+function readSelection() {
+  edition = new URLSearchParams(location.search).get('version') === 'release' ? 'release' : 'story';
+  for (const button of editions) button.setAttribute('aria-pressed', String(button.dataset.edition === edition));
   const i = scenes.findIndex(scene => '#' + scene.id === location.hash);
   showScene(i < 0 ? 0 : i);
 }
@@ -97,5 +108,13 @@ for (const id of ['sunny','night']) el(id).addEventListener('click', () => {
   stage.classList.toggle('dark', id === 'night');
   for (const mode of ['sunny','night']) el(mode).setAttribute('aria-pressed', String(mode === id));
 });
-window.addEventListener('hashchange', readHash);
-readHash();
+for (const button of editions) button.addEventListener('click', () => {
+  const url = new URL(location.href);
+  url.searchParams.set('version', button.dataset.edition);
+  url.hash = scenes[current].id;
+  history.replaceState(null, '', url);
+  readSelection();
+});
+window.addEventListener('hashchange', readSelection);
+window.addEventListener('popstate', readSelection);
+readSelection();
