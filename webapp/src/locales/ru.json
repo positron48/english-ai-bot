@@ -625,6 +625,7 @@
     "wordLookupFailed": "Не удалось открыть словарь. Попробуйте ещё раз.",
     "wordLookupServerError": "Сервер временно недоступен. Попробуйте позже.",
     "wordLookupNetwork": "Нет сети. Проверьте подключение.",
+    "wordSearching": "Ищу слово…",
     "wordGenerating": "Генерирую карточку…",
     "deleteText": "Удалить текст",
     "quizNeedCorrect": "Ответьте на вопросы по тексту. Нужно верно: {need} из {total}.",
@@ -676,6 +677,8 @@
     "loadWordsFailed": "Не удалось загрузить слова"
   },
   "chat": {
+    "loadingConversation": "Открываем диалог…",
+    "preparingReply": "Готовится ответ…",
     "welcome": {
       "en": {
         "title": "Привет! Я ваш персональный тренер английского!",

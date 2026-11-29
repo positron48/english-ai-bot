@@ -187,7 +187,8 @@
       <div class="word-modal-panel">
         <LgLumiCardLoading
           v-if="wordLookupLoading"
-          :message="wordLookupGenerating ? t('reading.wordGenerating') : t('common.loading')"
+          :scene="wordLookupGenerating ? 'card' : 'search'"
+          :message="wordLookupGenerating ? t('reading.wordGenerating') : t('reading.wordSearching')"
         />
         <div v-else-if="wordLookupError" class="word-modal-error">
           <p class="word-modal-error-text">{{ wordLookupError }}</p>

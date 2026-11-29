@@ -19,7 +19,8 @@
       </template>
       <form v-else-if="loaded" @submit.prevent="submit">
         <label>{{ t('alternative.prompt') }}<textarea ref="field" v-model="draft" maxlength="1500" rows="2" /></label>
-        <button type="submit" :disabled="busy || !draft.trim() || draft.trim() === original">{{ busy ? t('common.loading') : t('alternative.compare') }}</button>
+        <LgLumiMotion v-if="busy" scene="dialogue" :size="64" :label="t('chat.preparingReply')" />
+        <button v-else type="submit" :disabled="!draft.trim() || draft.trim() === original">{{ t('alternative.compare') }}</button>
       </form>
       <p v-if="failed" role="alert">{{ t('alternative.failed') }}
         <button v-if="!loaded" type="button" @click="load">{{ t('common.retry') }}</button>
@@ -28,6 +29,7 @@
   </section>
 </template>
 <script setup lang="ts">
+import LgLumiMotion from './linglow/LgLumiMotion.vue'
 import { nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { apiClient } from '../api/client'

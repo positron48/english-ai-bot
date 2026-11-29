@@ -571,6 +571,10 @@
     "pictureQuest": "Describe la imagen",
     "pictureQuestDescription": "Cuéntale a Lumi lo que ves"
   },
+  "speaking": {
+    "processing": "Procesando la grabación…",
+    "evaluating": "Evaluando la respuesta…"
+  },
   "reading": {
     "title": "Textos de lectura",
     "textsCount": "{n} texto | {n} textos",
@@ -586,6 +590,7 @@
     "wordLookupFailed": "No se pudo abrir el diccionario. Inténtalo de nuevo.",
     "wordLookupServerError": "El servidor no está disponible. Prueba más tarde.",
     "wordLookupNetwork": "Sin red. Comprueba la conexión.",
+    "wordSearching": "Buscando la palabra…",
     "wordGenerating": "Generando la tarjeta…",
     "deleteText": "Eliminar texto",
     "quizNeedCorrect": "Responde a las preguntas del texto. Necesitas acertar {need} de {total}.",
@@ -637,6 +642,8 @@
     "loadWordsFailed": "No se pudieron cargar las palabras"
   },
   "chat": {
+    "loadingConversation": "Abriendo la conversación…",
+    "preparingReply": "Preparando la respuesta…",
     "welcome": {
       "en": {
         "title": "¡Hola! Soy tu entrenador personal de inglés.",

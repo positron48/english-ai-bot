@@ -31,7 +31,7 @@
       <button type="button" class="btn-close" @click="onCloseClick">&times;</button>
     </div>
 
-    <div v-if="cardsLoading" class="loading">{{ t('vocab.loadingCards') }}</div>
+    <LgLumiCardLoading v-if="cardsLoading" scene="search" :message="t('vocab.loadingCards')" />
     <div v-else-if="cards.length === 0" class="no-cards">{{ t('vocab.noCardsFound') }}</div>
     <div v-else>
       <div class="cards-list-simple">
@@ -132,6 +132,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLumiCardLoading from './linglow/LgLumiCardLoading.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { apiClient } from '../api/client'
@@ -782,12 +783,6 @@ const deleteWord = async () => {
   text-align: center;
   padding: 40px;
   color: var(--text-secondary);
-}
-
-.loading {
-  text-align: center;
-  padding: 20px;
-  color: var(--text-primary);
 }
 
 .btn {

@@ -1,0 +1,27 @@
+<template>
+  <span class="lg-lumi-motion" :role="label ? 'status' : undefined">
+    <picture aria-hidden="true">
+      <source media="(prefers-reduced-motion: no-preference)" :srcset="imageURL(scene)" />
+      <img :src="imageURL(scene + '-still')" :width="size" :height="size" alt="" />
+    </picture>
+    <span v-if="label">{{ label }}</span>
+  </span>
+</template>
+
+<script setup lang="ts">
+withDefaults(defineProps<{
+  scene: 'card' | 'plan' | 'search' | 'check' | 'dialogue' | 'audio'
+  size?: number
+  label?: string
+}>(), { size: 80 })
+
+function imageURL(name: string) {
+  return new URL(`../../assets/linglow/motion/${name}.webp`, import.meta.url).href
+}
+</script>
+
+<style scoped>
+.lg-lumi-motion { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; vertical-align: middle; }
+picture { display: block; flex: none; }
+img { display: block; height: auto; }
+</style>

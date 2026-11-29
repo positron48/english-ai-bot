@@ -11,7 +11,9 @@
       </button>
     </header>
 
-    <div v-if="loadingInitial" class="loading">{{ t('common.loading') }}</div>
+    <div v-if="loadingInitial" class="loading">
+      <LgLumiMotion scene="plan" :size="144" :label="t('common.loading')" />
+    </div>
     <div v-else-if="error" class="error-card">
       <strong>{{ t('common.error') }}</strong>
       <p>{{ error }}</p>
@@ -112,6 +114,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLumiMotion from '../components/linglow/LgLumiMotion.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'

@@ -15,7 +15,9 @@
     <div v-if="daily.isJourney.value && daily.error.value" class="chat-error" role="alert">
       <span>{{ daily.error.value }}</span><button @click="retryDaily">{{ t('common.retry') }}</button><button @click="daily.back">{{ t('dailyJourney.returnToRoute') }}</button>
     </div>
-    <div v-if="loading" class="chat-loading">{{ t('common.loading') }}</div>
+    <div v-if="loading" class="chat-loading">
+      <LgLumiMotion scene="dialogue" :label="t('chat.loadingConversation')" />
+    </div>
     <template v-else-if="session">
       <div ref="scrollEl" class="chat-thread">
         <!-- the picture is the core content: persistent panel, tap to expand full-screen -->
@@ -73,8 +75,7 @@
           </div>
         </template>
         <div v-if="sending" class="chat-row chat-row--npc">
-          <LgLumi pose="writes" :size="36" class="pq-lumi" />
-          <div class="chat-typing">…</div>
+          <LgLumiMotion class="chat-typing" scene="dialogue" :size="64" :label="t('chat.preparingReply')" />
         </div>
 
         <!-- transient send error -->
@@ -142,6 +143,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLumiMotion from '../components/linglow/LgLumiMotion.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -425,7 +427,7 @@ onMounted(loadForRoute)
   max-width: 78%; padding: 10px 14px; border-radius: 16px 16px 4px 16px;
   background: #2d6b3a; color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; line-height: 1.4;
 }
-.chat-typing { padding: 8px 14px; color: var(--subtext); font-size: 18px; letter-spacing: 2px; }
+.chat-typing { color: var(--subtext); font-size: .85rem; }
 
 /* error corrections block */
 .chat-corrections {

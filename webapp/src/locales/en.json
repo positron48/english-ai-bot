@@ -625,6 +625,7 @@
     "wordLookupFailed": "Could not open the dictionary. Try again.",
     "wordLookupServerError": "Server is temporarily unavailable. Try later.",
     "wordLookupNetwork": "No network. Check your connection.",
+    "wordSearching": "Looking up the word…",
     "wordGenerating": "Generating the card…",
     "deleteText": "Delete text",
     "quizNeedCorrect": "Answer reading questions. Required correct: {need} out of {total}.",
@@ -676,6 +677,8 @@
     "loadWordsFailed": "Failed to load words"
   },
   "chat": {
+    "loadingConversation": "Opening the conversation…",
+    "preparingReply": "Preparing a reply…",
     "welcome": {
       "en": {
         "title": "Hi! I'm your personal English coach!",

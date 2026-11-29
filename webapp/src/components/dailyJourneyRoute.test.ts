@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { reactive, ref } from 'vue'
+import LgLumiMotion from './linglow/LgLumiMotion.vue'
 import CityDailyRouteView from '../views/CityDailyRouteView.vue'
 import DailyJourneyRouteView from '../views/DailyJourneyRouteView.vue'
 const { current, start, get } = vi.hoisted(() => ({ current: vi.fn(), start: vi.fn(), get: vi.fn() }))
@@ -65,7 +66,7 @@ it('creates today’s route immediately without an intermediate start screen', a
   await flushPromises()
   expect(start).toHaveBeenCalledExactlyOnceWith('en_ru')
   expect(view.get('[role="status"]').text()).toBe('dailyJourney.loading.building')
-  expect(view.find('img[alt="Lumi"]').exists()).toBe(true)
+  expect(view.getComponent(LgLumiMotion).props('scene')).toBe('plan')
   expect(view.find('[data-test="legacy"]').exists()).toBe(false)
   resolve(journey)
   await flushPromises()

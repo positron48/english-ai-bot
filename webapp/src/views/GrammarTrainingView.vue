@@ -36,7 +36,7 @@
 
     <div v-else-if="currentQuestion" class="question-stage">
       <div class="progress-line">{{ currentIndex + 1 }} / {{ totalCount }}</div>
-      <div class="card" :aria-busy="daily.busy.value" :inert="daily.busy.value ? true : undefined">
+      <div class="card" :aria-busy="checkingAnswer || daily.busy.value" :inert="checkingAnswer || daily.busy.value ? true : undefined">
 
       <GrammarQuestion
         ref="grammarQuestionRef"
@@ -113,6 +113,7 @@
         </div>
       </div>
 
+      <LgLumiMotion v-if="checkingAnswer && !result" scene="check" :label="t('sentence.checking')" />
       <div class="report-footer">
         <button
           v-if="!reportAlreadySent"
@@ -146,6 +147,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { apiClient } from '../api/client'
 import { grammarClient } from '../api/grammarClient'
+import LgLumiMotion from '../components/linglow/LgLumiMotion.vue'
 import LgPageHeader from '../components/linglow/LgPageHeader.vue'
 import LgIcon from '../components/linglow/LgIcon.vue'
 import { contentReportClient } from '../api/contentReportClient'
@@ -228,6 +230,7 @@ type GrammarQuestionExpose = {
 const grammarQuestionRef = ref<GrammarQuestionExpose | null>(null)
 
 const loading = ref(true)
+const checkingAnswer = ref(false)
 const error = ref<string | null>(null)
 const available = ref(false)
 const sessionQuestions = ref<any[]>([])
@@ -458,7 +461,8 @@ const hydrateTheoryBlocksForSession = async () => {
 }
 
 const onAnswer = async (answer: any) => {
-  if (!currentQuestion.value || result.value || daily.busy.value) return
+  if (!currentQuestion.value || result.value || checkingAnswer.value || daily.busy.value) return
+  checkingAnswer.value = true
   try {
     if (daily.isJourney.value) { await daily.answer(answer); await restoreJourneyTraining(); return }
     const data = await grammarClient.submitTrainingAnswer(currentQuestion.value.id, answer)
@@ -505,6 +509,8 @@ const onAnswer = async (answer: any) => {
     }
   } catch (e: any) {
     error.value = e?.message || 'Failed to submit answer'
+  } finally {
+    checkingAnswer.value = false
   }
 }
 

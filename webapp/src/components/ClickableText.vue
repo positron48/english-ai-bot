@@ -15,7 +15,8 @@
       <div class="ct-modal-panel">
         <LgLumiCardLoading
           v-if="lookupLoading"
-          :message="lookupGenerating ? t('reading.wordGenerating') : t('common.loading')"
+          :scene="lookupGenerating ? 'card' : 'search'"
+          :message="lookupGenerating ? t('reading.wordGenerating') : t('reading.wordSearching')"
         />
         <div v-else-if="lookupError" class="ct-modal-error">
           <p class="ct-modal-error-text">{{ lookupError }}</p>

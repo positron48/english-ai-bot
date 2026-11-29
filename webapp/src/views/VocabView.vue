@@ -50,8 +50,13 @@
           {{ t('vocab.noWordsInVocabulary') }}
         </p>
         <template v-if="searchQuery && isLookupCandidate">
-          <button type="button" class="lookup-btn" :disabled="lookupLoading" @click="lookupWord">
-            {{ lookupLoading ? (lookupGenerating ? t('reading.wordGenerating') : t('common.loading')) : t('vocab.lookupWord', { query: searchQuery.trim() }) }}
+          <LgLumiMotion
+            v-if="lookupLoading"
+            :scene="lookupGenerating ? 'card' : 'search'"
+            :label="t(lookupGenerating ? 'reading.wordGenerating' : 'reading.wordSearching')"
+          />
+          <button v-else type="button" class="lookup-btn" @click="lookupWord">
+            {{ t('vocab.lookupWord', { query: searchQuery.trim() }) }}
           </button>
           <p v-if="lookupError" class="lookup-error">{{ lookupError }}</p>
         </template>
@@ -60,7 +65,8 @@
       <div v-else>
         <div class="words-list" :class="{ 'loading-overlay': loading }">
           <div v-if="loading" class="loading-overlay-content">
-            <div class="loading">{{ t('common.loading') }}</div>
+            <LgLumiMotion v-if="searchQuery.trim()" scene="search" :label="t('reading.wordSearching')" />
+            <div v-else class="loading">{{ t('common.loading') }}</div>
           </div>
           
           <template v-if="!loading">
@@ -160,6 +166,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLumiMotion from '../components/linglow/LgLumiMotion.vue'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { apiClient } from '../api/client'

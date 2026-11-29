@@ -1,18 +1,20 @@
 <template>
-  <div class="lg-card-loading">
-    <LgLumi pose="word-card" :size="size" />
+  <div class="lg-card-loading" role="status">
+    <LgLumiMotion :scene="scene" :size="size" />
     <p class="lg-card-loading-text">{{ message }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import LgLumi from './LgLumi.vue'
+import LgLumiMotion from './LgLumiMotion.vue'
 
 withDefaults(defineProps<{
   message: string
+  scene?: 'card' | 'search'
   size?: number
 }>(), {
-  size: 80,
+  scene: 'card',
+  size: 120,
 })
 </script>
 

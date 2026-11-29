@@ -25,7 +25,7 @@
     </div>
 
     <!-- Exercise -->
-    <main v-else-if="current" class="sc-card" :inert="daily.isJourney.value && (daily.busy.value || daily.hasPendingAction.value) ? true : undefined">
+    <main v-else-if="current" class="sc-card" :inert="!grading && daily.isJourney.value && (daily.busy.value || daily.hasPendingAction.value) ? true : undefined">
       <!-- progress -->
       <div class="sc-progress-row">
         <div class="sc-progress-count">{{ attempted }} / {{ total }}</div>
@@ -65,8 +65,10 @@
         />
       </section>
 
+      <LgLumiMotion v-if="grading" scene="check" :label="t('sentence.checking')" />
+
       <!-- result -->
-      <template v-if="result">
+      <template v-else-if="result">
         <!-- verdict + handwriting markup -->
         <section
           class="sc-result-card"
@@ -104,8 +106,8 @@
 
       <section v-else-if="gradingError" class="sc-submit-error" role="alert">
         <div class="sc-submit-error-text">{{ t('sentence.gradingError') }}</div>
-        <button class="sc-next" type="button" :disabled="grading" @click="submit">
-          {{ grading ? t('sentence.checking') : t('sentence.retryBtn') }}
+        <button class="sc-next" type="button" @click="submit">
+          {{ t('sentence.retryBtn') }}
         </button>
       </section>
 
@@ -113,16 +115,17 @@
         v-else
         class="sc-next"
         type="button"
-        :disabled="grading || !input.trim()"
+        :disabled="!input.trim()"
         @click="submit"
       >
-        {{ grading ? t('sentence.checking') : t('sentence.checkBtn') }}
+        {{ t('sentence.checkBtn') }}
       </button>
     </main>
   </div>
 </template>
 
 <script setup lang="ts">
+import LgLumiMotion from '../components/linglow/LgLumiMotion.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'

@@ -2,7 +2,13 @@
   <section class="journey-shell" :aria-label="t('dailyJourney.title')" :aria-busy="busy">
     <DailyJourneyMap v-if="journey" :steps="journey.steps" :current-id="current?.id" :finished="journey.status === 'completed'" />
     <div v-if="error" class="error" role="alert"><p>{{ error }}</p><button :disabled="busy" @click="$emit('retry')">{{ t('common.retry') }}</button><button :disabled="busy" @click="$emit('reload')">{{ t('dailyJourney.reload') }}</button></div>
-    <div v-if="!journey" class="intro"><LgLumi :size="160" contained pose="map" /><h2 ref="heading" tabindex="-1">{{ t('dailyJourney.introTitle') }}</h2><p>{{ t('dailyJourney.intro') }}</p><button :disabled="busy || !!error" @click="$emit('start')">{{ busy ? t('common.loading') : t('dailyJourney.start') }}</button></div>
+    <div v-if="!journey" class="intro">
+      <LgLumiMotion v-if="busy && !error" scene="plan" :size="160" />
+      <LgLumi v-else :size="160" contained pose="map" />
+      <h2 ref="heading" tabindex="-1">{{ t('dailyJourney.introTitle') }}</h2>
+      <p>{{ t('dailyJourney.intro') }}</p>
+      <button :disabled="busy || !!error" @click="$emit('start')">{{ busy ? t('common.loading') : t('dailyJourney.start') }}</button>
+    </div>
     <DailyJourneySummary v-else-if="journey.status !== 'active'" :journey="journey" />
     <Transition v-else name="step" mode="out-in" @after-enter="focusHeading">
       <article v-if="current" :key="current.id" class="stop-detail">
@@ -21,6 +27,7 @@
   </section>
 </template>
 <script setup lang="ts">
+import LgLumiMotion from './linglow/LgLumiMotion.vue'
 import { journeyStepTitle, journeyStepGoal } from './dailyJourney/labels'
 import { useI18n } from 'vue-i18n'
 import { computed, nextTick, ref, watch } from 'vue'

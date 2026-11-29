@@ -93,7 +93,7 @@
       <p class="training-verb-forms-cta__text">{{ t('sentence.dashboardSub') }}</p>
     </router-link>
 
-    <LgLoader v-if="loading" />
+    <LgLumiCardLoading v-if="loading" :message="t('wordSets.loadingCard')" />
 
     <!-- Network error notification -->
     <div v-if="networkError" class="network-error-notification">
@@ -531,7 +531,7 @@ import { useTrainingUpcoming } from '../composables/useTrainingUpcoming'
 import Icon from '../components/Icon.vue'
 import ClickableText from '../components/ClickableText.vue'
 import VoiceMicButton from '../components/VoiceMicButton.vue'
-import LgLoader from '../components/linglow/LgLoader.vue'
+import LgLumiCardLoading from '../components/linglow/LgLumiCardLoading.vue'
 import TrainingSessionCompletion from '../components/TrainingSessionCompletion.vue'
 import ContentReportDialog from '../components/ContentReportDialog.vue'
 import {

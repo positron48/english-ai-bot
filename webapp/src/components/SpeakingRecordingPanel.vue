@@ -14,23 +14,11 @@
       </div>
     </template>
 
-    <template v-else-if="recorder.state.value === 'processing'">
-      <div class="status-block">
-        <div class="progress-track">
-          <div class="progress-fill indeterminate" />
-        </div>
-        <p class="status-text">{{ t('speaking.processing') }}</p>
-      </div>
-    </template>
-
-    <template v-else-if="submitting">
-      <div class="status-block">
-        <div class="progress-track">
-          <div class="progress-fill indeterminate" />
-        </div>
-        <p class="status-text">{{ t('speaking.evaluating') }}</p>
-      </div>
-    </template>
+    <LgLumiMotion
+      v-else-if="recorder.state.value === 'processing' || submitting"
+      scene="audio"
+      :label="t(recorder.state.value === 'processing' ? 'speaking.processing' : 'speaking.evaluating')"
+    />
 
     <template v-else-if="recorder.state.value === 'no_speech'">
       <div class="status-block no-speech">
@@ -50,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLumiMotion from './linglow/LgLumiMotion.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAudioRecorder } from '../composables/useAudioRecorder'
@@ -112,14 +101,6 @@ const showIdle = computed(() =>
 }
 .progress-fill.recording {
   transition: width 0.1s linear;
-}
-.progress-fill.indeterminate {
-  width: 35%;
-  animation: speaking-indeterminate 1.2s ease-in-out infinite;
-}
-@keyframes speaking-indeterminate {
-  0% { transform: translateX(-120%); }
-  100% { transform: translateX(320%); }
 }
 .btn {
   padding: 10px 16px;

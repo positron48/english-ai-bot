@@ -115,7 +115,9 @@
       <div v-if="daily.isJourney.value && daily.error.value" class="chat-error" role="alert">
       <span>{{ daily.error.value }}</span><button @click="retryDaily">{{ t('common.retry') }}</button><button @click="daily.back">{{ t('dailyJourney.returnToRoute') }}</button>
     </div>
-    <div v-if="loading" class="chat-loading">{{ t('common.loading') }}</div>
+    <div v-if="loading" class="chat-loading">
+      <LgLumiMotion scene="dialogue" :label="t('chat.loadingConversation')" />
+    </div>
       <template v-else-if="session">
         <!-- messages (task checklist, quest image and completion banners scroll along with the
              conversation instead of pinning to the top/bottom, so the thread keeps usable height
@@ -199,7 +201,7 @@
               alt=""
             />
             <span v-else class="chat-npc-avatar chat-npc-avatar--fallback">{{ npcInitial }}</span>
-            <div class="chat-typing">…</div>
+            <LgLumiMotion class="chat-typing" scene="dialogue" :size="64" :label="t('chat.preparingReply')" />
           </div>
 
           <!-- transient send error (styled notice, not a chat bubble) -->
@@ -254,6 +256,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLumiMotion from '../components/linglow/LgLumiMotion.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -749,7 +752,7 @@ onMounted(loadForRoute)
   max-width: 78%; padding: 10px 14px; border-radius: 16px 16px 4px 16px;
   background: #2d6b3a; color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; line-height: 1.4;
 }
-.chat-typing { padding: 8px 14px; color: var(--subtext); font-size: 18px; letter-spacing: 2px; }
+.chat-typing { color: var(--subtext); font-size: .85rem; }
 
 /* error corrections block (shown under the NPC reply) */
 .chat-corrections {

@@ -1,6 +1,9 @@
 <template>
   <section class="journey-loading" :aria-busy="!error">
-    <div class="journey-loading-art" aria-hidden="true"><LgLumi :size="210" contained :pose="error ? 'quizzical' : 'map'" /></div>
+    <div class="journey-loading-art" aria-hidden="true">
+      <LgLumi v-if="error" :size="210" contained pose="quizzical" />
+      <LgLumiMotion v-else scene="plan" :size="168" />
+    </div>
     <p class="eyebrow">{{ t('dailyJourney.title') }}</p>
     <h1>{{ t(error ? 'dailyJourney.loading.errorTitle' : 'dailyJourney.loading.title') }}</h1>
     <template v-if="!error">
@@ -20,6 +23,7 @@
   </section>
 </template>
 <script setup lang="ts">
+import LgLumiMotion from './linglow/LgLumiMotion.vue'
 import { onScopeDispose, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LgLumi from './linglow/LgLumi.vue'
@@ -45,6 +49,6 @@ li { display: flex; gap: 8px; align-items: center; font-size: .75rem; color: var
 .hint { min-height: 3em; max-width: 380px; font-size: .8rem; line-height: 1.6; color: var(--subtext); }
 .journey-error { width: 100%; box-sizing: border-box; margin: 16px 0 0; text-align: left; }
 @keyframes breathe { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--salvia) 12%, transparent); } }
-@media (max-width: 540px) { .journey-loading { margin: 12px auto; padding-top: 20px; }.journey-loading-art { height: 160px; }.journey-loading-art :deep(img) { width: 180px !important; }.loading-stages { gap: 12px; } }
+@media (max-width: 540px) { .journey-loading { margin: 12px auto; padding-top: 20px; }.journey-loading-art { height: 160px; }.journey-loading-art :deep(.lg-lumi) { width: 180px !important; }.loading-stages { gap: 12px; } }
 @media (prefers-reduced-motion: reduce) { .current .stage-dot { animation: none; } }
 </style>
