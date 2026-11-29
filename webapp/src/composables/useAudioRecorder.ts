@@ -9,6 +9,7 @@ export type RecorderState = 'idle' | 'recording' | 'processing' | 'ready' | 'no_
 
 export interface StartRecordingOptions {
   referenceText?: string
+  voiceSample?: boolean
   maxDurationMs?: number
 }
 
@@ -21,6 +22,8 @@ export function useAudioRecorder() {
   const remainingMs = ref(0)
   const speechAnalysis = ref<ProcessedSpeechAudio['analysis'] | null>(null)
 
+  let generation = 0
+  let requesting = false
   let mediaRecorder: MediaRecorder | null = null
   let chunks: BlobPart[] = []
   let stream: MediaStream | null = null
@@ -41,13 +44,14 @@ export function useAudioRecorder() {
     }
   }
 
-  async function handleRecordingStopped(rawBlob: Blob): Promise<void> {
+  async function handleRecordingStopped(rawBlob: Blob, recording: number, voiceSample: boolean): Promise<void> {
     durationMs.value = Date.now() - startedAt
     state.value = 'processing'
     blob.value = null
     speechAnalysis.value = null
     try {
-      const processed = await processRecordedSpeech(rawBlob)
+      const processed = await processRecordedSpeech(rawBlob, voiceSample)
+      if (recording !== generation) return
       speechAnalysis.value = processed.analysis
       if (!processed.analysis.hasSpeech) {
         state.value = 'no_speech'
@@ -58,6 +62,7 @@ export function useAudioRecorder() {
       state.value = 'ready'
       onCompleteCallback?.(processed)
     } catch (e: unknown) {
+      if (recording !== generation) return
       state.value = 'error'
       errorMessage.value = e instanceof Error ? e.message : 'Failed to process recording'
       onCompleteCallback?.(null)
@@ -68,6 +73,9 @@ export function useAudioRecorder() {
     options: StartRecordingOptions = {},
     onComplete?: (result: ProcessedSpeechAudio | null) => void
   ): Promise<void> {
+    if (requesting || state.value === 'recording' || state.value === 'processing') return
+    requesting = true
+    const recording = ++generation
     errorMessage.value = ''
     blob.value = null
     durationMs.value = 0
@@ -81,29 +89,35 @@ export function useAudioRecorder() {
     remainingMs.value = limit
 
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
+      const acquired = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
           noiseSuppression: true,
           autoGainControl: true,
         },
       })
-      recordedMime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-        ? 'audio/webm;codecs=opus'
-        : 'audio/webm'
-      mediaRecorder = new MediaRecorder(stream, { mimeType: recordedMime })
+      if (recording !== generation) {
+        acquired.getTracks().forEach(track => track.stop())
+        return
+      }
+      stream = acquired
+      const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find(type => MediaRecorder.isTypeSupported(type))
+      mediaRecorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
+      recordedMime = mediaRecorder.mimeType || mime || 'audio/webm'
       chunks = []
       mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunks.push(e.data)
+        if (recording === generation && e.data.size > 0) chunks.push(e.data)
       }
       mediaRecorder.onstop = () => {
+        if (recording !== generation) return
         clearTimers()
         remainingMs.value = 0
         cleanupStream()
         const rawBlob = new Blob(chunks, { type: recordedMime })
-        void handleRecordingStopped(rawBlob)
+        void handleRecordingStopped(rawBlob, recording, options.voiceSample === true)
       }
       mediaRecorder.onerror = () => {
+        if (recording !== generation) return
         clearTimers()
         state.value = 'error'
         errorMessage.value = 'Recording failed'
@@ -121,9 +135,13 @@ export function useAudioRecorder() {
         remainingMs.value = Math.max(0, limit - (Date.now() - startedAt))
       }, 100)
     } catch (e: unknown) {
+      if (recording !== generation) return
       state.value = 'error'
+      cleanupStream()
       errorMessage.value = e instanceof Error ? e.message : 'Microphone access denied'
       onCompleteCallback?.(null)
+    } finally {
+      if (recording === generation) requesting = false
     }
   }
 
@@ -139,6 +157,8 @@ export function useAudioRecorder() {
   }
 
   function resetRecording(): void {
+    generation++
+    requesting = false
     clearTimers()
     if (mediaRecorder && mediaRecorder.state === 'recording') {
       mediaRecorder.stop()

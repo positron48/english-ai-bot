@@ -21,6 +21,8 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.webkit.JavascriptInterface;
 import android.webkit.CookieManager;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -42,6 +44,7 @@ import java.net.URL;
 import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 
 public class MainActivity extends Activity {
     private static final String LATEST_RELEASE_API =
@@ -49,6 +52,8 @@ public class MainActivity extends Activity {
 
     private static final int REQ_RECORD_AUDIO = 4201;
 
+    private static final int REQ_WEB_MICROPHONE = 4202;
+    private PermissionRequest pendingWebMicrophone;
     private WebView webView;
     private int lastInsetTop = 0;
     private int lastInsetBottom = 0;
@@ -92,6 +97,31 @@ public class MainActivity extends Activity {
 
         webView.addJavascriptInterface(new AndroidBridge(), "QantrixAndroid");
         webView.setWebViewClient(new EmbeddedWebViewClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                Uri origin = request.getOrigin();
+                boolean trusted = "https".equals(origin.getScheme())
+                        && BuildConfig.APP_HOST.equals(origin.getHost())
+                        && (origin.getPort() == -1 || origin.getPort() == 443);
+                if (!trusted || pendingWebMicrophone != null
+                        || !Arrays.asList(request.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+                    request.deny();
+                    return;
+                }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+                    return;
+                }
+                pendingWebMicrophone = request;
+                requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, REQ_WEB_MICROPHONE);
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingWebMicrophone == request) pendingWebMicrophone = null;
+            }
+        });
 
         // The WebView draws edge-to-edge under the system bars on some devices (e.g. Samsung)
         // without reliably exposing env(safe-area-inset-*) to CSS. Read the real insets and
@@ -127,6 +157,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (pendingWebMicrophone != null) {
+            pendingWebMicrophone.deny();
+            pendingWebMicrophone = null;
+        }
         releaseSpeechRecognizer();
         downloadProgressHandler.removeCallbacks(downloadProgressPoller);
         if (downloadReceiver != null) {
@@ -228,6 +262,18 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_WEB_MICROPHONE) {
+            PermissionRequest request = pendingWebMicrophone;
+            pendingWebMicrophone = null;
+            if (request != null) {
+                if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+                } else {
+                    request.deny();
+                }
+            }
+            return;
+        }
         if (requestCode == REQ_RECORD_AUDIO) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 launchSpeechRecognizer(pendingSpeechLang);

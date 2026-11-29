@@ -60,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch, nextTick } from 'vue'
+import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Chart, registerables } from 'chart.js'
 import { useTheme } from '../../composables/useTheme'
@@ -200,8 +200,7 @@ const formatDayLabel = (dayString: string): string => {
   const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
   if (diffDays === 0) return t('common.today')
   if (diffDays === 1) return t('common.yesterday')
-  const locale = currentLocale.value === 'ru' ? 'ru-RU' : 'en-US'
-  return date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric' })
+  return date.toLocaleDateString(currentLocale.value, { weekday: 'short', day: 'numeric' })
 }
 
 const updateChart = () => {
@@ -468,6 +467,10 @@ const updateWordsChart = () => {
 }
 
 onMounted(loadData)
+onBeforeUnmount(() => {
+  chartInstance?.destroy()
+  wordsChartInstance?.destroy()
+})
 </script>
 
 <style scoped>

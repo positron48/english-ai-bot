@@ -472,6 +472,7 @@ export interface ConversationCorrection {
 }
 
 export interface ConversationMessage {
+  seq?: number
   role: string
   content: string
   corrections?: ConversationCorrection[]
@@ -498,6 +499,7 @@ export interface ConversationSessionState {
 }
 
 export interface ConversationTurnResult {
+  reply_seq?: number
   reply: string
   corrections?: ConversationCorrection[]
   tasks: ConversationTask[]

@@ -106,7 +106,9 @@ class ApiClient {
     try { return await this.refreshPromise } finally { this.refreshPromise = null }
   }
 
-  async request<T>(url: string, options: ApiRequestOptions = {}): Promise<T> {
+  request(url: string, options: ApiRequestOptions, responseType: 'blob'): Promise<Blob>
+  request<T>(url: string, options?: ApiRequestOptions): Promise<T>
+  async request<T>(url: string, options: ApiRequestOptions = {}, responseType?: 'blob'): Promise<T | Blob> {
     const userScope = currentUserScope()
     const checkSession = () => {
       if (currentUserScope() !== userScope) throw new ApiError('Session changed', 409)
@@ -140,7 +142,8 @@ class ApiClient {
         }
         checkSession()
         if (!response.ok) throw await responseError(response)
-        const result = response.status === 204 ? undefined : await response.json()
+        const result = responseType === 'blob' ? await response.blob()
+          : response.status === 204 ? undefined : await response.json()
         checkSession()
         this.networkSuccessCallback?.()
         return result as T

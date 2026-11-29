@@ -185,6 +185,12 @@
               </div>
             </div>
           </template>
+          <ConversationAlternative
+            v-if="lastReply && !sending && !daily.hasPendingAction.value"
+            :key="session.session_id + ':' + lastReply.seq"
+            :session-id="session.session_id" :reply-seq="lastReply.seq"
+            :original="lastReply.original" :original-reply="lastReply.reaction" :npc-name="session.npc_name"
+          />
           <div v-if="sending" class="chat-row chat-row--npc">
             <img
               v-if="session.npc_image_url"
@@ -269,6 +275,7 @@ import LgSpeechBubble from '../components/linglow/LgSpeechBubble.vue'
 import ClickableText from '../components/ClickableText.vue'
 import LgButton from '../components/linglow/LgButton.vue'
 import LgLumi from '../components/linglow/LgLumi.vue'
+import ConversationAlternative from '../components/ConversationAlternative.vue'
 import VoiceMicButton from '../components/VoiceMicButton.vue'
 import { useCourse } from '../composables/useCourse'
 import { useLearningConfig } from '../composables/useLearningConfig'
@@ -346,6 +353,14 @@ const headerTitle = computed(() => {
 // Keep the composer usable after the quest passes so the learner can say goodbye / finish
 // optional tasks; the session only truly ends when status flips to completed or budget runs out.
 const canSend = computed(() => status.value === 'open' && !budgetExhausted.value)
+const lastReply = computed(() => {
+  const last = messages.value[messages.value.length - 1]
+  const previous = messages.value[messages.value.length - 2]
+  if (last?.role !== 'assistant' || previous?.role !== 'user') return null
+  // Journey snapshots assign sequence numbers by position starting at one.
+  const seq = last.seq ?? (daily.isJourney.value ? messages.value.length : undefined)
+  return seq ? { seq, original: previous.content, reaction: last.content } : null
+})
 const allTasksDone = computed(() => tasks.value.length > 0 && tasks.value.every(t => t.completed))
 const npcInitial = computed(() => (session.value?.npc_name || '?').trim().slice(0, 1).toUpperCase())
 
@@ -380,7 +395,7 @@ async function send() {
   await scrollToBottom()
   try {
     const res = await courseClient.postConversationMessage(session.value.session_id, text)
-    if (res.reply) messages.value.push({ role: 'assistant', content: res.reply, corrections: res.corrections })
+    if (res.reply) messages.value.push({ seq: res.reply_seq, role: 'assistant', content: res.reply, corrections: res.corrections })
     tasks.value = res.tasks
     status.value = res.status
     questPassed.value = res.quest_passed

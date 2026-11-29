@@ -426,6 +426,8 @@ func (r *Router) handleLinglowConversationSessionByID(w http.ResponseWriter, req
 	}
 
 	switch {
+	case len(parts) == 2 && parts[1] == "alternative" && (req.Method == http.MethodGet || req.Method == http.MethodPost):
+		r.handleConversationAlternative(w, req, sessionID, userID)
 	case len(parts) == 2 && parts[1] == "message" && req.Method == http.MethodPost:
 		r.handleConversationMessage(w, req, sessionID, userID)
 	case len(parts) == 2 && parts[1] == "end" && req.Method == http.MethodPost:
@@ -714,6 +716,7 @@ func (r *Router) handleConversationMessage(w http.ResponseWriter, req *http.Requ
 
 	writeJSON(w, map[string]interface{}{
 		"reply":            result.VisibleContent,
+		"reply_seq":        replySeq,
 		"corrections":      result.Corrections,
 		"tasks":            tasksJSON(tasks, completedAfter),
 		"turn_count":       session.TurnCount + 1,
@@ -739,6 +742,7 @@ func (r *Router) writeSessionState(w http.ResponseWriter, ctx context.Context, u
 	openingLine := ""
 	for _, m := range messages {
 		entry := map[string]interface{}{
+			"seq":     m.Seq,
 			"role":    m.Role,
 			"content": m.Content,
 		}

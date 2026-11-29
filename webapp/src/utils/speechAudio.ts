@@ -153,8 +153,9 @@ function trimSilenceBuffer(buffer: AudioBuffer): AudioBuffer {
   return sliceBuffer(buffer, startSample, endSample)
 }
 
-function encodeWav(buffer: AudioBuffer): Blob {
-  const numChannels = buffer.numberOfChannels
+function encodeWav(buffer: AudioBuffer, mono: boolean): Blob {
+  const channels = mono ? [mixToMono(buffer)] : Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i))
+  const numChannels = channels.length
   const sampleRate = buffer.sampleRate
   const bitsPerSample = 16
   const blockAlign = (numChannels * bitsPerSample) / 8
@@ -187,7 +188,7 @@ function encodeWav(buffer: AudioBuffer): Blob {
   let offset = 44
   for (let i = 0; i < samples; i++) {
     for (let ch = 0; ch < numChannels; ch++) {
-      const sample = Math.max(-1, Math.min(1, buffer.getChannelData(ch)[i]))
+      const sample = Math.max(-1, Math.min(1, channels[ch][i]))
       view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true)
       offset += 2
     }
@@ -196,14 +197,17 @@ function encodeWav(buffer: AudioBuffer): Blob {
   return new Blob([arrayBuffer], { type: 'audio/wav' })
 }
 
-export async function processRecordedSpeech(blob: Blob): Promise<ProcessedSpeechAudio> {
+export async function processRecordedSpeech(blob: Blob, voiceSample = false): Promise<ProcessedSpeechAudio> {
   const arrayBuffer = await blob.arrayBuffer()
-  const audioContext = new AudioContext()
+  const audioContext = new AudioContext(voiceSample ? { sampleRate: 16000 } : undefined)
   try {
     const decoded = await audioContext.decodeAudioData(arrayBuffer.slice(0))
-    const trimmed = trimSilenceBuffer(decoded)
+    // A suspended tab can delay the recorder's stop timer.
+    const limit = decoded.sampleRate * 30
+    const source = voiceSample && decoded.length > limit ? sliceBuffer(decoded, 0, limit) : decoded
+    const trimmed = trimSilenceBuffer(source)
     const analysis = analyzeSpeechBuffer(trimmed)
-    const wav = encodeWav(trimmed)
+    const wav = encodeWav(trimmed, voiceSample)
     return { blob: wav, analysis }
   } finally {
     await audioContext.close()

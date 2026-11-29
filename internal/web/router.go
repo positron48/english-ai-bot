@@ -544,6 +544,7 @@ func (r *Router) setupProtectedRoutes() {
 	r.mux.HandleFunc("/api/linglow/daily-journeys", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleDailyJourneys)))
 	r.mux.HandleFunc("/api/linglow/daily-journeys/", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleDailyJourneys)))
 	r.mux.HandleFunc("/api/linglow/review", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleLinglowReview)))
+	r.mux.HandleFunc("/api/linglow/progress/voice-samples", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleProgressVoiceSamples)))
 	r.mux.HandleFunc("/api/linglow/progress", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleLinglowProgress)))
 	r.mux.HandleFunc("/api/linglow/srs-shadow", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleLinglowSRSShadow)))
 	r.mux.HandleFunc("/api/linglow/exercise-attempts", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleLinglowExerciseAttempts)))
