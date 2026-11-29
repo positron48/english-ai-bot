@@ -17,7 +17,7 @@
       </div>
     </div>
 
-    <LgLoader v-if="loadingInitial" />
+    <LgLoader v-if="loadingInitial" scene="plan" :label="t('screenLoading.home')" />
 
     <div v-else class="dashboard-content">
       <p v-if="refreshing" class="lg-cache-refresh-hint">{{ t('common.updating') }}</p>
@@ -215,6 +215,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLoader from '../components/linglow/LgLoader.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DailyJourneyCard from '../components/DailyJourneyCard.vue'

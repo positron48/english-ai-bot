@@ -1,8 +1,6 @@
 <template>
   <div class="grammar-chapters">
-    <div v-if="loading" class="loading">
-      <p>{{ t('grammar.loadingChapters') }}</p>
-    </div>
+    <LgLoader v-if="loading" scene="book" :label="t('grammar.loadingChapters')" />
     
     <div v-else-if="error" class="error">
       <p>{{ error }}</p>
@@ -90,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLoader from '../components/linglow/LgLoader.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'

@@ -12,7 +12,7 @@
       </button>
       <h1 class="page-title">{{ t('reading.archiveTitle') }}</h1>
     </div>
-    <LgLoader v-if="loading" />
+    <LgLoader v-if="loading" scene="book" :label="t('screenLoading.library')" />
     <div v-else-if="error">{{ error }}</div>
     <div v-else-if="total === 0" class="empty">{{ t('reading.archiveEmpty') }}</div>
     <div v-else class="list">

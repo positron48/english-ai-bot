@@ -158,9 +158,7 @@
       </div>
     </div>
     
-    <div v-if="loading" class="loading">
-      <p>{{ t('common.loading') }}</p>
-    </div>
+    <LgLoader v-if="loading" scene="book" :label="t('screenLoading.grammar')" />
     
     <div v-else-if="error" class="error">
       <p>{{ error }}</p>
@@ -238,6 +236,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLoader from '../components/linglow/LgLoader.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'

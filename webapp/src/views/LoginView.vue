@@ -2,7 +2,7 @@
   <div class="login-container">
     <div class="card login-card">
       <div class="login-brand">
-        <LgLumi :size="84" pose="welcome" />
+        <LgLumi v-if="!isCheckingTelegramAuth" :size="84" pose="welcome" />
         <div class="login-logo">Linglow</div>
       </div>
       <h1 class="login-title">{{ t('auth.loginTitle') }}</h1>
@@ -23,10 +23,7 @@
       </div>
       
       <!-- Show loading indicator while checking Telegram auth -->
-      <div v-if="isCheckingTelegramAuth" class="login-loading">
-        <div class="spinner"></div>
-        <p>{{ t('auth.telegramAuthInProgress') }}</p>
-      </div>
+      <LgLoader compact v-if="isCheckingTelegramAuth" scene="welcome" :label="t('auth.telegramAuthInProgress')" />
       
       <!-- Show login form only after Telegram auth check is complete -->
       <template v-else>
@@ -87,6 +84,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLoader from '../components/linglow/LgLoader.vue'
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -404,37 +402,6 @@ const verifyOTP = async () => {
   font-family: 'Courier New', monospace;
   font-size: 0.95em;
   font-weight: 600;
-}
-
-.login-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  padding: 40px 20px;
-  min-height: 200px;
-}
-
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid var(--border-primary, #e0e0e0);
-  border-top-color: var(--salvia);
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.login-loading p {
-  margin: 0;
-  color: var(--color-primary);
-  font-size: 1em;
 }
 
 .register-hint {

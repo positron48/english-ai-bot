@@ -1,6 +1,6 @@
 <template>
   <div class="speaking-session">
-    <div v-if="loading" class="state">{{ t('common.loading') }}</div>
+    <LgLoader v-if="loading" scene="audio" :label="t('screenLoading.speakingTask')" />
     <div v-else-if="error" class="state error">{{ error }}</div>
     <div v-else-if="session?.status === 'completed'" class="summary">
       <h1>{{ t('speaking.sessionComplete') }}</h1>
@@ -83,6 +83,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLoader from '../components/linglow/LgLoader.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'

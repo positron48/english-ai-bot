@@ -1,4 +1,4 @@
-const scenes = [
+const catalog = [
   { id: 'card', name: 'Карточка слова', message: 'Создаю карточку слова…', duration: '3,6', tint: '#e1e9d1', mist: '#f5f3db',
     storyDescription: 'Карточка вылетает из блокнота, переворачивается в воздухе и заполняется двумя строчками.',
     description: 'Lumi водит карандашом по странице. Рядом появляется карточка с рисунком, и на ней проступают две строчки.' },
@@ -17,6 +17,12 @@ const scenes = [
   { id: 'audio', name: 'Разбор аудио', message: 'Слушаю запись…', duration: '3,2', tint: '#dbe6e7', mist: '#edf2e7',
     storyDescription: 'Две звуковые волны бегут к уху Lumi. Ладонь слегка поднимается и опускается в такт записи.',
     description: 'Lumi чуть поднимает и опускает ладонь у уха. Звуковая волна бежит к нему в такт записи.' },
+  { id: 'book', name: 'Чтение', message: 'Открываю текст…', duration: '3,8', tint: '#e5e8d2', mist: '#fbf3db',
+    storyDescription: 'Lumi переворачивает страницу. Медная закладка опускается в сгиб книги.' },
+  { id: 'journal', name: 'Дневник занятий', message: 'Открываю дневник занятий…', duration: '4,0', tint: '#e4e8d9', mist: '#f3f2dc',
+    storyDescription: 'Lumi пишет в дневнике. На календаре загорается день, затем вырастают три столбика.' },
+  { id: 'welcome', name: 'Приветствие', message: 'Вхожу через Telegram…', duration: '3,2', tint: '#f0e4cc', mist: '#fbf3dd',
+    storyDescription: 'Lumi приветствует вас взмахом лапки. На хвостике вспыхивает тёплый огонёк.' },
 ];
 
 const el = id => document.getElementById(id);
@@ -26,7 +32,9 @@ const stage = el('stage');
 const hero = el('hero-art');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const editions = document.querySelectorAll('[data-edition]');
-let edition = 'story';
+let edition;
+let scenes = [];
+let tiles = [];
 let current = 0;
 let motionOverride = false;
 motion.checked = !reduced.matches;
@@ -76,7 +84,7 @@ function choose(index, returnToPreview = false) {
   }
 }
 
-const tiles = scenes.map((scene,i) => {
+function createTile(scene, i) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'tile';
@@ -88,10 +96,16 @@ const tiles = scenes.map((scene,i) => {
   button.addEventListener('click', () => choose(i, true));
   el('tiles').append(button);
   return button;
-});
+}
 
 function readSelection() {
-  edition = new URLSearchParams(location.search).get('version') === 'release' ? 'release' : 'story';
+  const selected = new URLSearchParams(location.search).get('version') === 'release' ? 'release' : 'story';
+  if (selected !== edition) {
+    edition = selected;
+    scenes = edition === 'story' ? catalog : catalog.filter(scene => scene.description);
+    el('tiles').replaceChildren();
+    tiles = scenes.map(createTile);
+  }
   for (const button of editions) button.setAttribute('aria-pressed', String(button.dataset.edition === edition));
   const i = scenes.findIndex(scene => '#' + scene.id === location.hash);
   showScene(i < 0 ? 0 : i);
@@ -111,7 +125,8 @@ for (const id of ['sunny','night']) el(id).addEventListener('click', () => {
 for (const button of editions) button.addEventListener('click', () => {
   const url = new URL(location.href);
   url.searchParams.set('version', button.dataset.edition);
-  url.hash = scenes[current].id;
+  const scene = scenes[current];
+  url.hash = button.dataset.edition === 'release' && !scene.description ? catalog[0].id : scene.id;
   history.replaceState(null, '', url);
   readSelection();
 });

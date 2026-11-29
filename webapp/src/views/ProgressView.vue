@@ -5,7 +5,7 @@
       <span v-if="overview?.progress?.course.title">{{ overview.progress.course.title }}</span>
       <a v-if="isAdmin" href="/app/admin">{{ t('navigation.admin') }}</a>
     </header>
-    <p v-if="loadingInitial" role="status">{{ t('common.loading') }}</p>
+    <LgLoader v-if="loadingInitial" scene="journal" :label="t('screenLoading.journal')" />
     <template v-else>
       <div v-if="error || !stats" class="notice" role="status">
         {{ t('journal.loadError') }} <button type="button" @click="load(true)">{{ t('common.retry') }}</button>
@@ -66,6 +66,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import LgLoader from '../components/linglow/LgLoader.vue'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { apiClient } from '../api/client'

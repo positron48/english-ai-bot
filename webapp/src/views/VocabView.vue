@@ -65,8 +65,7 @@
       <div v-else>
         <div class="words-list" :class="{ 'loading-overlay': loading }">
           <div v-if="loading" class="loading-overlay-content">
-            <LgLumiMotion v-if="searchQuery.trim()" scene="search" :label="t('reading.wordSearching')" />
-            <div v-else class="loading">{{ t('common.loading') }}</div>
+            <LgLoader compact scene="search" :label="t(searchQuery.trim() ? 'reading.wordSearching' : 'screenLoading.words')" />
           </div>
           
           <template v-if="!loading">
@@ -166,6 +165,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLoader from '../components/linglow/LgLoader.vue'
 import LgLumiMotion from '../components/linglow/LgLumiMotion.vue'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -620,12 +620,6 @@ onUnmounted(() => {
   border-radius: 8px;
 }
 
-.loading-overlay-content .loading {
-  font-size: 16px;
-  color: var(--text-primary);
-  padding: 20px;
-}
-
 .alphabet-section {
   margin-bottom: 32px;
 }
@@ -1075,12 +1069,6 @@ onUnmounted(() => {
   text-align: center;
   padding: 40px;
   color: var(--text-secondary);
-}
-
-.loading {
-  text-align: center;
-  padding: 20px;
-  color: var(--text-primary);
 }
 
 .btn {

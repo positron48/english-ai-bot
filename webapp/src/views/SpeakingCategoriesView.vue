@@ -3,7 +3,7 @@
     <h1>{{ t('speaking.title') }}</h1>
     <p class="subtitle">{{ t('speaking.subtitle') }}</p>
 
-    <div v-if="loading" class="state">{{ t('common.loading') }}</div>
+    <LgLoader v-if="loading" scene="audio" :label="t('screenLoading.speakingList')" />
     <div v-else-if="error" class="state error">{{ error }}</div>
     <div v-else-if="categories.length === 0" class="state">{{ t('speaking.noCategories') }}</div>
     <div v-else class="category-grid">
@@ -23,6 +23,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLoader from '../components/linglow/LgLoader.vue'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'

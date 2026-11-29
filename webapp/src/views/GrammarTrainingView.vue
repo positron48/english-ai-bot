@@ -6,7 +6,7 @@
       @back="daily.isJourney.value ? daily.back() : router.push('/learning/grammar')"
     />
 
-    <div v-if="loading" class="gt-state">{{ t('common.loading') }}</div>
+    <LgLoader v-if="loading" scene="plan" :label="t('screenLoading.exercise')" />
 
     <div v-else-if="error || daily.error.value" class="gt-state">
       <p class="gt-state-text">{{ error || daily.error.value }}</p>
@@ -142,6 +142,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLoader from '../components/linglow/LgLoader.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'

@@ -10,7 +10,7 @@
     <canvas ref="cvsRef" class="city-map-canvas" @click="handleCanvasClick" @mousemove="handleCanvasHover" :style="{ cursor: canvasCursor }" />
 
     <!-- Loader until district titles + progress are ready (prevents labels jumping) -->
-    <LgLoader v-if="!mapReady" overlay />
+    <LgLoader v-if="!mapReady" overlay scene="plan" :label="t('screenLoading.city')" />
 
     <!-- District label overlays -->
     <div v-else class="city-map-overlays">

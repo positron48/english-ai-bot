@@ -1,8 +1,6 @@
 <template>
   <div class="grammar-test">
-    <div v-if="loading" class="loading">
-      <p>{{ t('grammar.loadingTest') }}</p>
-    </div>
+    <LgLoader v-if="loading" scene="plan" :label="t('grammar.loadingTest')" />
     
     <div v-else-if="error || daily.error.value" class="error">
       <p>{{ error || daily.error.value }}</p>
@@ -214,6 +212,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLoader from '../components/linglow/LgLoader.vue'
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, onBeforeRouteUpdate } from 'vue-router'

@@ -22,7 +22,7 @@
         <Icon name="dice" />
       </button>
     </div>
-    <LgLoader v-if="loading" />
+    <LgLoader v-if="loading" scene="book" :label="t('screenLoading.library')" />
     <div v-else-if="error">{{ error }}</div>
     <div v-else-if="total === 0 && !loadingMore" class="all-read-hint">
       {{ t('reading.allReadInCategory') }}

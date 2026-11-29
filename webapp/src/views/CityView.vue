@@ -15,7 +15,7 @@
       </LgCityMap>
     </div>
 
-    <LgLoader v-if="loading" />
+    <LgLoader v-if="loading" scene="plan" :label="t('screenLoading.city')" />
     <div v-else-if="error" class="lg-error">
       <strong>{{ t('common.error') }}</strong>
       <p style="margin: 6px 0 0">{{ error }}</p>

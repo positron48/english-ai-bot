@@ -3,7 +3,7 @@
     <DailyJourneyError v-if="daily.isJourney.value && daily.error.value" :message="daily.error.value" :busy="daily.busy.value" @retry="daily.retry" @back="daily.back" />
     <LgPageHeader :title="t('sentence.title')" :show-back="true" @back="goBack" />
 
-    <div v-if="loading" class="sc-state">{{ t('common.loading') }}</div>
+    <LgLoader v-if="loading" scene="plan" :label="t('screenLoading.exercise')" />
 
     <!-- No set available -->
     <div v-else-if="!available && !finished" class="sc-card sc-state-card">
@@ -125,6 +125,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLoader from '../components/linglow/LgLoader.vue'
 import LgLumiMotion from '../components/linglow/LgLumiMotion.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'

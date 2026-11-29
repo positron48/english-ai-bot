@@ -13,7 +13,7 @@
       <p class="dst-desc">{{ districtDesc }}</p>
     </div>
 
-    <LgLoader v-if="loadingInitial" />
+    <LgLoader v-if="loadingInitial" scene="plan" :label="t('screenLoading.district')" />
     <template v-else>
 
       <!-- 4 ACTIVITY AREAS -->

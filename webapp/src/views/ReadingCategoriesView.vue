@@ -4,7 +4,7 @@
     style="--lg-section-bg-image: url('/app/linglow/art/bg-reading.jpg')"
   >
     <h1 class="page-title">{{ t('reading.title') }}</h1>
-    <LgLoader v-if="loading" />
+    <LgLoader v-if="loading" scene="book" :label="t('screenLoading.library')" />
     <div v-else-if="error">{{ error }}</div>
     <div v-else-if="categories.length === 0" class="empty">{{ t('reading.noTexts') }}</div>
     <div v-else class="grid">

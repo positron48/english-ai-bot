@@ -8,9 +8,13 @@
   </span>
 </template>
 
+<script lang="ts">
+export type LumiScene = 'card' | 'plan' | 'search' | 'check' | 'dialogue' | 'audio' | 'book' | 'journal' | 'welcome'
+</script>
+
 <script setup lang="ts">
 withDefaults(defineProps<{
-  scene: 'card' | 'plan' | 'search' | 'check' | 'dialogue' | 'audio'
+  scene: LumiScene
   size?: number
   label?: string
 }>(), { size: 80 })

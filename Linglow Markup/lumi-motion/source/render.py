@@ -56,11 +56,11 @@ PROPS = {
 }
 
 
-def split_prop(source, name):
+def split_prop(source, name, outline=None):
     """Recover the small strip of drawing that becomes visible behind a moving prop."""
     scale = 4
     mask = Image.new("L", (source.width * scale, source.height * scale))
-    ImageDraw.Draw(mask).polygon([(x*scale, y*scale) for x, y in PROPS[name]], fill=255)
+    ImageDraw.Draw(mask).polygon([(x*scale, y*scale) for x, y in (outline or PROPS[name])], fill=255)
     mask = mask.resize(source.size, Image.Resampling.LANCZOS)
     layer = source.copy()
     layer.putalpha(ImageChops.multiply(source.getchannel("A"), mask))
@@ -283,7 +283,11 @@ def render(name, effects=accents, destination=OUT, pose=puppet):
         frame.alpha_composite(pose(base,prop,name,t),(ox,oy))
         frame.alpha_composite(effects(name,t))
         frames.append(frame)
-    frames[count//2].save(destination/f"{name}-still.webp",quality=88,method=6)
+    return save_loop(frames, name, destination)
+
+
+def save_loop(frames, name, destination):
+    frames[len(frames)//2].save(destination/f"{name}-still.webp",quality=88,method=6)
     # In the audio loop the stationary paint extends behind the palm. Lossless
     # frames keep even that narrow stationary edge identical after decoding.
     lossless = name == "audio"

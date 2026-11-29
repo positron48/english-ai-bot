@@ -11,7 +11,7 @@
 
     <div class="npc-sub">{{ t('chat.npcListSub') }}</div>
 
-    <LgLoader v-if="loading" />
+    <LgLoader v-if="loading" scene="dialogue" :label="t('screenLoading.speakers')" />
     <div v-else-if="!isPro" class="npc-empty">{{ t('chat.requiresPro') }}</div>
     <div v-else-if="!districtGroups.length" class="npc-empty">{{ loadError || t('chat.noPlaces') }}</div>
     <div v-else class="npc-districts">

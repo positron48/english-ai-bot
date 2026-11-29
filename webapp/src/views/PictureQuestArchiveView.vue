@@ -6,7 +6,7 @@
       @back="router.push({ name: 'PictureQuestDistrict', params: { districtCode } })"
     />
 
-    <LgLoader v-if="loading" />
+    <LgLoader v-if="loading" scene="search" :label="t('screenLoading.pictures')" />
     <div v-else-if="!isPro" class="pq-empty">{{ t('chat.requiresPro') }}</div>
     <div v-else-if="loadError" class="pq-empty">{{ loadError }}</div>
     <template v-else>

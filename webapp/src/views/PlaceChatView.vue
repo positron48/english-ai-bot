@@ -17,7 +17,7 @@
       <div v-if="daily.isJourney.value && daily.error.value" class="chat-error" role="alert">
       <span>{{ daily.error.value }}</span><button @click="retryDaily">{{ t('common.retry') }}</button><button @click="daily.back">{{ t('dailyJourney.returnToRoute') }}</button>
     </div>
-    <div v-if="loading" class="chat-loading">{{ t('common.loading') }}</div>
+    <LgLoader v-if="loading" scene="dialogue" :label="t('screenLoading.speakers')" />
       <div v-else-if="!npcGroups.length" class="chat-loading">{{ t('chat.noPlaces') }}</div>
       <div v-else class="chat-list">
         <div v-for="g in npcGroups" :key="g.key" class="npc-block">
@@ -256,6 +256,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLoader from '../components/linglow/LgLoader.vue'
 import LgLumiMotion from '../components/linglow/LgLumiMotion.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

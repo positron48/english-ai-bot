@@ -2,7 +2,7 @@
   <section id="verb-forms-training" class="verb-practice" :aria-busy="busy">
     <DailyJourneyError v-if="daily.isJourney.value && (error || daily.error.value)" :message="error || daily.error.value" :busy="busy" @retry="recover" @back="daily.back" />
     <p v-else-if="error" class="practice-error" role="alert">{{ error }} <button type="button" @click="recover">{{ t('verbPractice.reload') }}</button></p>
-    <p v-if="loading" role="status">{{ t('common.loading') }}</p>
+    <LgLoader compact v-if="loading" scene="plan" :label="t('screenLoading.exercise')" />
     <template v-else-if="session?.completed">
       <div class="practice-finished"><LgLumi v-if="daily.isJourney.value" pose="clapping" :size="120" contained /><h2>{{ t('verbPractice.finished') }}</h2></div>
       <p v-if="session.retry">{{ t('verbPractice.retryNotice') }}</p>
@@ -97,6 +97,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLoader from './linglow/LgLoader.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { currentUserScope } from '../api/sessionScope'

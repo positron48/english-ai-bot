@@ -11,7 +11,7 @@
 
     <div class="pq-sub">{{ t('pictureQuest.categoriesSub') }}</div>
 
-    <LgLoader v-if="loading" />
+    <LgLoader v-if="loading" scene="search" :label="t('screenLoading.pictures')" />
     <div v-else-if="!isPro" class="pq-empty">{{ t('chat.requiresPro') }}</div>
     <div v-else-if="loadError" class="pq-empty">{{ loadError }}</div>
     <div v-else-if="!districts.length" class="pq-empty">{{ t('pictureQuest.noQuests') }}</div>

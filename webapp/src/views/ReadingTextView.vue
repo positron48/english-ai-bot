@@ -1,7 +1,7 @@
 <template>
   <div class="reading-text-view">
     <DailyJourneyError v-if="daily.isJourney.value && daily.error.value" :message="daily.error.value" :busy="daily.busy.value" @retry="daily.retry" @back="daily.back" />
-    <LgLoader v-else-if="daily.isJourney.value ? !daily.data.value && !daily.error.value : loading" />
+    <LgLoader v-else-if="daily.isJourney.value ? !daily.data.value && !daily.error.value : loading" scene="book" :label="t('screenLoading.text')" />
     <div v-else-if="error">{{ error }}</div>
     <div v-else-if="daily.isJourney.value && daily.finished.value"><button @click="daily.back">{{ t('dailyJourney.returnToRoute') }}</button></div>
     <div v-else-if="!displayBlock">{{ t('reading.noTexts') }}</div>

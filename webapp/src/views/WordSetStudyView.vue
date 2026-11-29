@@ -11,7 +11,7 @@
       </div>
     </div>
     
-    <div v-if="loading" class="loading">{{ t('wordSets.loadingWords') }}</div>
+    <LgLoader v-if="loading" scene="card" :label="t('wordSets.loadingWords')" />
     <div v-else-if="error" class="error">{{ error }}</div>
     <div v-else-if="currentWord" class="study-card">
       <LgLumiCardLoading
@@ -74,6 +74,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLoader from '../components/linglow/LgLoader.vue'
 import DailyJourneyWordTopUp from '../components/DailyJourneyWordTopUp.vue'
 import DailyJourneyError from '../components/DailyJourneyError.vue'
 import { useDailyJourneyExercise } from '../composables/useDailyJourneyExercise'
