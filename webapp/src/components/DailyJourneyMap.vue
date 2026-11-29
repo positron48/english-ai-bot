@@ -8,7 +8,8 @@
         <path class="road-progress" :d="travelledRoad" />
       </svg>
       <div class="traveller" :style="{ left: `clamp(56px, ${point(currentIndex).x / 10}%, calc(100% - 56px))`, top: `${point(currentIndex).y / 2.6}%` }" aria-hidden="true">
-        <LgLumi :pose="finished ? 'cup' : 'map'" :size="124" contained />
+        <LgLumiMotion v-if="finished" scene="trophy" :size="124" :still="!animateTrophy" />
+        <LgLumi v-else pose="map" :size="124" contained />
       </div>
       <ol>
         <li v-for="(step, index) in steps" :key="step.id" :class="[step.status, { current: step.id === currentId }]" :style="{ left: `${point(index).x / 10}%`, top: `${point(index).y / 2.6}%` }" :aria-current="step.id === currentId ? 'step' : undefined">
@@ -23,11 +24,12 @@
 import { journeyStepTitle } from './dailyJourney/labels'
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
+import LgLumiMotion from './linglow/LgLumiMotion.vue'
 import LgLumi from './linglow/LgLumi.vue'
 import LgIcon from './linglow/LgIcon.vue'
 import type { JourneyStep, StepStatus, JourneyMode } from './dailyJourney/types'
 const { t } = useI18n()
-const props = defineProps<{ steps: JourneyStep[]; currentId?: string; finished?: boolean }>()
+const props = defineProps<{ steps: JourneyStep[]; currentId?: string; finished?: boolean; animateTrophy?: boolean }>()
 const icons: Record<JourneyMode, string> = { words: 'book', reading: 'book-open', grammar: 'lightbulb', grammar_srs: 'refresh', verb_forms: 'ruler', sentences: 'message-circle', picture: 'palette', conversation: 'message-circle' }
 const completed = computed(() => props.steps.filter(s => s.status === 'completed').length)
 const currentIndex = computed(() => props.finished ? Math.max(0, props.steps.length - 1) : Math.max(0, props.steps.findIndex(s => s.id === props.currentId)))

@@ -626,6 +626,7 @@
     "progress": "Задание {current} из {total}"
   },
   "reading": {
+    "chooseText": "Выбрать текст",
     "title": "Тексты для чтения",
     "textsCount": "{n} текст | {n} текста | {n} текстов",
     "completedSection": "Прочитанные",
@@ -819,6 +820,10 @@
     }
   },
   "vocab": {
+    "chooseSet": "Выбрать набор слов",
+    "noWordsWithStatus": "С таким статусом слов пока нет.",
+    "resetFilter": "Сбросить фильтр",
+    "loadError": "Не удалось загрузить словарь.",
     "searchWords": "Поиск слов...",
     "status": "Статус:",
     "all": "Все",

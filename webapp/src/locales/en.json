@@ -626,6 +626,7 @@
     "progress": "Task {current} of {total}"
   },
   "reading": {
+    "chooseText": "Choose a text",
     "title": "Reading Texts",
     "textsCount": "{n} text | {n} texts",
     "completedSection": "Completed",
@@ -819,6 +820,10 @@
     }
   },
   "vocab": {
+    "chooseSet": "Choose a word set",
+    "noWordsWithStatus": "No words have this status yet.",
+    "resetFilter": "Clear filter",
+    "loadError": "Couldn’t load your dictionary.",
     "searchWords": "Search words...",
     "status": "Status:",
     "all": "All",

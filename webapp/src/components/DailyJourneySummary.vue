@@ -1,6 +1,6 @@
 <template>
   <section class="summary" aria-labelledby="journey-summary-title">
-    <LgLumi :size="160" contained :pose="journey.status === 'completed' ? 'clapping' : 'quizzical'" />
+    <LgLumi v-if="journey.status !== 'completed'" :size="160" contained pose="quizzical" />
     <h2 id="journey-summary-title" tabindex="-1">{{ journey.status === 'completed' ? t('dailyJourney.finished') : t('dailyJourney.unavailable') }}</h2>
     <p>{{ t('dailyJourney.completedStops', { done: completed, total: journey.steps.length }) }}</p>
     <ul><li v-for="step in journey.steps" :key="step.id"><strong>{{ journeyStepTitle(step, t) }}</strong><span>{{ journeyResultLabel(step, t) }}</span></li></ul>

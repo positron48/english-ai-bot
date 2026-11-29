@@ -23,6 +23,12 @@ const catalog = [
     storyDescription: 'Lumi пишет в дневнике. На календаре загорается день, затем вырастают три столбика.' },
   { id: 'welcome', name: 'Приветствие', message: 'Вхожу через Telegram…', duration: '3,2', tint: '#f0e4cc', mist: '#fbf3dd',
     storyDescription: 'Lumi приветствует вас взмахом лапки. На хвостике вспыхивает тёплый огонёк.' },
+  { id: 'clap', name: 'Хлопки', message: 'Тренировка завершена', duration: '1,9', once: true, tint: '#e4ebd8', mist: '#f7f6df',
+    storyDescription: 'Lumi дважды хлопает лапками, поздравляя с завершённой тренировкой.' },
+  { id: 'support', name: 'Жест поддержки', message: 'Ещё одна попытка?', duration: '1,8', once: true, tint: '#e1e9dd', mist: '#f6f4e3',
+    storyDescription: 'После трудной тренировки Lumi поднимает большой палец и задерживает лапку в этом положении.' },
+  { id: 'trophy', name: 'Кубок', message: 'Маршрут пройден', duration: '2,4', once: true, tint: '#eee3c7', mist: '#fbf4db',
+    storyDescription: 'Lumi поднимает кубок. По золоту пробегает блик, и кубок остаётся вверху.' },
 ];
 
 const el = id => document.getElementById(id);
@@ -47,6 +53,7 @@ function asset(id, variant) {
 function showArt() {
   const scene = scenes[current];
   hero.src = asset(scene.id, motion.checked ? 'full' : 'still');
+  el('replay').hidden = !(scene.once && motion.checked);
   for (const [i, tile] of tiles.entries()) {
     tile.querySelector('img').src = asset(scenes[i].id, motion.checked ? 'compact' : 'still');
   }
@@ -65,6 +72,7 @@ function showScene(index) {
   el('scene-title').textContent = scene.name;
   el('sample').textContent = scene.message;
   el('description').textContent = edition === 'story' ? scene.storyDescription : scene.description;
+  el('playback').textContent = scene.once ? 'один раз' : 'за цикл';
   el('duration').textContent = scene.duration + ' с';
   el('position').textContent = 'Сцена ' + String(current+1).padStart(2,'0') + ' / ' + String(scenes.length).padStart(2,'0');
   stage.style.setProperty('--tint', scene.tint);
@@ -111,6 +119,9 @@ function readSelection() {
   showScene(i < 0 ? 0 : i);
 }
 
+el('replay').addEventListener('click', () => {
+  hero.src = asset(scenes[current].id, 'full');
+});
 el('previous').addEventListener('click', () => choose(current - 1));
 el('next-scene').addEventListener('click', () => choose(current + 1));
 size.addEventListener('change', downloadLink);

@@ -42,13 +42,21 @@
     </div>
 
     <div class="vocab-content">
-      <div v-if="words.length === 0 && !loading" class="empty-state">
+      <div v-if="loadFailed && !loading" class="empty-state" role="alert">
+        <p>{{ t('vocab.loadError') }}</p>
+        <button type="button" class="lookup-btn" @click="loadVocab">{{ t('common.retry') }}</button>
+      </div>
+      <div v-else-if="words.length === 0 && !loading" class="empty-state">
         <p v-if="searchQuery">
           {{ t('vocab.noWordsFound', { query: searchQuery }) }}
         </p>
-        <p v-else>
-          {{ t('vocab.noWordsInVocabulary') }}
-        </p>
+        <template v-else-if="!statusFilter">
+          <LgLumiMotion scene="card-once" :size="128" />
+          <p>{{ t('vocab.noWordsInVocabulary') }}</p>
+          <RouterLink class="lookup-btn empty-link" :to="{ name: 'WordSets' }">{{ t('vocab.chooseSet') }}</RouterLink>
+        </template>
+        <p v-else>{{ t('vocab.noWordsWithStatus') }}</p>
+        <button v-if="statusFilter" type="button" class="lookup-btn" @click="resetStatusFilter">{{ t('vocab.resetFilter') }}</button>
         <template v-if="searchQuery && isLookupCandidate">
           <LgLumiMotion
             v-if="lookupLoading"
@@ -197,6 +205,8 @@ const { currentCourseCode, ensureCourseLoaded } = useCourse()
 
 const words = ref<VocabWord[]>([])
 const loading = ref(true)
+const loadFailed = ref(false)
+let vocabRequest = 0
 const searchQuery = ref('')
 const searchTimeout = ref<number | null>(null)
 const statusFilter = ref<string>('')
@@ -224,6 +234,8 @@ onMounted(async () => {
 })
 
 const onSearchInput = () => {
+  ++vocabRequest
+  loading.value = true
   if (searchTimeout.value) {
     clearTimeout(searchTimeout.value)
   }
@@ -241,6 +253,11 @@ const onSortChange = () => {
 const onFilterChange = () => {
   pagination.value.page = 1
   loadVocab()
+}
+
+function resetStatusFilter() {
+  statusFilter.value = ''
+  onFilterChange()
 }
 
 function linglowSort(frontendSort: string): string {
@@ -268,6 +285,8 @@ function linglowWordToVocab(w: LinglowWordItem): VocabWord {
 }
 
 const loadVocab = async () => {
+  const request = ++vocabRequest
+  loadFailed.value = false
   loading.value = true
   try {
     // The dictionary reads the legacy vocab (user_cards/user_word_knowledge over word_cards),
@@ -297,6 +316,7 @@ const loadVocab = async () => {
     const data: { words: VocabWord[], pagination: Pagination } | null =
       await apiClient.request(`/api/vocab?${params.toString()}`).catch(() => null) as any
 
+    if (request !== vocabRequest) return
     if (data && data.words) {
       words.value = data.words || []
       pagination.value = data.pagination || { page: 1, limit: 100, total: 0, total_pages: 0 }
@@ -311,24 +331,24 @@ const loadVocab = async () => {
       sort: linglowSort(sortField.value),
       limit: pagination.value.limit,
       offset: (pagination.value.page - 1) * pagination.value.limit,
-    }).catch(() => null)
-
-    if (linglowResult) {
-      words.value = (linglowResult.words || []).map(linglowWordToVocab)
-      const total = linglowResult.total || 0
-      pagination.value = {
-        page: pagination.value.page,
-        limit: linglowResult.limit,
-        total,
-        total_pages: Math.ceil(total / linglowResult.limit) || 1,
-      }
+    })
+    if (request !== vocabRequest) return
+    words.value = (linglowResult.words || []).map(linglowWordToVocab)
+    const total = linglowResult.total || 0
+    pagination.value = {
+      page: pagination.value.page,
+      limit: linglowResult.limit,
+      total,
+      total_pages: Math.ceil(total / linglowResult.limit) || 1,
     }
   } catch (error) {
+    if (request !== vocabRequest) return
+    loadFailed.value = true
     console.error('Failed to load vocabulary:', error)
     words.value = []
     pagination.value = { page: 1, limit: 100, total: 0, total_pages: 0 }
   } finally {
-    loading.value = false
+    if (request === vocabRequest) loading.value = false
   }
 }
 
@@ -588,6 +608,7 @@ onUnmounted(() => {
   color: var(--text-primary, inherit);
   cursor: pointer;
 }
+.empty-link { display: inline-block; text-decoration: none; }
 .lookup-btn:disabled {
   opacity: 0.6;
   cursor: default;

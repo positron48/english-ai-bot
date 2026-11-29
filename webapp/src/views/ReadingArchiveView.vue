@@ -14,7 +14,11 @@
     </div>
     <LgLoader v-if="loading" scene="book" :label="t('screenLoading.library')" />
     <div v-else-if="error">{{ error }}</div>
-    <div v-else-if="total === 0" class="empty">{{ t('reading.archiveEmpty') }}</div>
+    <div v-else-if="total === 0" class="empty">
+      <LgLumiMotion scene="book-once" :size="128" />
+      <p>{{ t('reading.archiveEmpty') }}</p>
+      <RouterLink class="back-btn" :to="{ name: 'ReadingChapters', params: { categoryId } }">{{ t('reading.chooseText') }}</RouterLink>
+    </div>
     <div v-else class="list">
       <router-link
         v-for="text in pagedTexts"
@@ -54,6 +58,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient } from '../api/client'
 import Icon from '../components/Icon.vue'
+import LgLumiMotion from '../components/linglow/LgLumiMotion.vue'
 import LgLoader from '../components/linglow/LgLoader.vue'
 import { getGrammarCourseCode } from '../api/grammarClient'
 
@@ -205,5 +210,7 @@ const loadMore = async () => {
   color: var(--accent-primary, #3b82f6);
 }
 .load-more-btn:disabled { opacity: 0.5; cursor: default; }
-.empty { color: var(--text-secondary); }
+.empty { display: grid; justify-items: center; gap: 12px; text-align: center; color: var(--text-secondary); padding: 32px 16px; }
+.empty p { margin: 0; }
+.empty a { text-decoration: none; }
 </style>

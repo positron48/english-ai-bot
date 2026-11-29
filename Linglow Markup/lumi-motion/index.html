@@ -17,6 +17,7 @@
       <symbol id="next" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
       <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
       <symbol id="moon" viewBox="0 0 24 24"><path d="M20.985 13.486a9 9 0 1 1-10.471-10.47c.405-.073.617.406.402.757a6.5 6.5 0 0 0 9.312 9.312c.35-.215.83-.004.757.401Z"/></symbol>
+      <symbol id="replay-icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 9 9 9 9 0 0 1-6.36-2.64L3 15"/><path d="M3 21v-6h6"/></symbol>
       <symbol id="check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
     </defs>
   </svg>
@@ -30,7 +31,7 @@
       <p>Выберите сцену, чтобы посмотреть движение Lumi или скачать анимацию.</p>
     </header>
     <div class="editions" role="group" aria-label="Версия анимаций">
-      <button type="button" data-edition="story" aria-pressed="true" aria-controls="preview tiles">Все 9 сцен</button>
+      <button type="button" data-edition="story" aria-pressed="true" aria-controls="preview tiles">Все 12 сцен</button>
       <button type="button" data-edition="release" aria-pressed="false" aria-controls="preview tiles">Архив 0.12.247</button>
     </div>
     <section class="player" id="preview" aria-label="Просмотр выбранной сцены">
@@ -44,8 +45,9 @@
         <p class="sample" id="sample">Создаю карточку слова…</p>
       </div>
       <div class="detail" aria-live="polite" aria-atomic="true">
-        <div class="detail-top"><span class="caption" id="position">Сцена 01 / 09</span>
-          <div class="arrows"><button type="button" id="previous" aria-label="Предыдущая сцена" title="Предыдущая сцена"><svg class="icon"><use href="#prev"/></svg></button>
+        <div class="detail-top"><span class="caption" id="position">Сцена 01 / 12</span>
+          <div class="arrows"><button type="button" id="replay" aria-label="Повторить анимацию" title="Повторить анимацию" hidden><svg class="icon"><use href="#replay-icon"/></svg></button>
+          <button type="button" id="previous" aria-label="Предыдущая сцена" title="Предыдущая сцена"><svg class="icon"><use href="#prev"/></svg></button>
           <button type="button" id="next-scene" aria-label="Следующая сцена" title="Следующая сцена"><svg class="icon"><use href="#next"/></svg></button></div>
         </div>
         <div class="scene-copy"><h2 id="scene-title">Карточка слова</h2>
@@ -55,7 +57,7 @@
           <label for="size" class="caption">Размер изображения</label>
           <select id="size"><option value="full">336 × 336 px</option><option value="compact">168 × 168 px</option></select>
           <a id="download-scene" class="download" href="assets/story/card.webp" download="lumi-card.webp"><svg class="icon"><use href="#download"/></svg>Скачать WebP</a>
-          <p class="format"><span id="duration">3,6 с</span> за цикл <span aria-hidden="true">·</span> Прозрачный фон</p>
+          <p class="format"><span id="duration">3,6 с</span> <span id="playback">за цикл</span> <span aria-hidden="true">·</span> Прозрачный фон</p>
         </div>
       </div>
     </section>
@@ -64,7 +66,7 @@
       <div class="tiles" id="tiles"></div>
     </section>
     <noscript><p>Для переключения сцен включите JavaScript. Анимации доступны отдельными файлами.</p>
-      <a href="assets/story/card.webp">Карточка</a> · <a href="assets/story/plan.webp">План</a> · <a href="assets/story/search.webp">Поиск</a> · <a href="assets/story/check.webp">Проверка</a> · <a href="assets/story/dialogue.webp">Диалог</a> · <a href="assets/story/audio.webp">Аудио</a> · <a href="assets/story/book.webp">Чтение</a> · <a href="assets/story/journal.webp">Дневник</a> · <a href="assets/story/welcome.webp">Приветствие</a>
+      <a href="assets/story/card.webp">Карточка</a> · <a href="assets/story/plan.webp">План</a> · <a href="assets/story/search.webp">Поиск</a> · <a href="assets/story/check.webp">Проверка</a> · <a href="assets/story/dialogue.webp">Диалог</a> · <a href="assets/story/audio.webp">Аудио</a> · <a href="assets/story/book.webp">Чтение</a> · <a href="assets/story/journal.webp">Дневник</a> · <a href="assets/story/welcome.webp">Приветствие</a> · <a href="assets/story/clap.webp">Хлопки</a> · <a href="assets/story/support.webp">Поддержка</a> · <a href="assets/story/trophy.webp">Кубок</a>
     </noscript>
   </main>
 </body></html>

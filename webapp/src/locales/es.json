@@ -591,6 +591,7 @@
     "evaluating": "Evaluando la respuesta…"
   },
   "reading": {
+    "chooseText": "Elegir un texto",
     "title": "Textos de lectura",
     "textsCount": "{n} texto | {n} textos",
     "completedSection": "Leídos",
@@ -784,6 +785,10 @@
     }
   },
   "vocab": {
+    "chooseSet": "Elegir un conjunto de palabras",
+    "noWordsWithStatus": "Todavía no hay palabras con este estado.",
+    "resetFilter": "Quitar filtro",
+    "loadError": "No se pudo cargar el diccionario.",
     "searchWords": "Buscar palabras...",
     "status": "Estado:",
     "all": "Todas",

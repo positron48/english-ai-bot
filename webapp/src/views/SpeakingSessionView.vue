@@ -3,6 +3,7 @@
     <LgLoader v-if="loading" scene="audio" :label="t('screenLoading.speakingTask')" />
     <div v-else-if="error" class="state error">{{ error }}</div>
     <div v-else-if="session?.status === 'completed'" class="summary">
+      <LgLumiMotion scene="clap" :size="124" :still="!justFinished" />
       <h1>{{ t('speaking.sessionComplete') }}</h1>
       <router-link to="/learning/speaking" class="btn">{{ t('speaking.backToLevels') }}</router-link>
     </div>
@@ -83,6 +84,7 @@
 </template>
 
 <script setup lang="ts">
+import LgLumiMotion from '../components/linglow/LgLumiMotion.vue'
 import LgLoader from '../components/linglow/LgLoader.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -149,13 +151,18 @@ function startRepair() {
   phase.value = 'repair'
 }
 
+const justFinished = ref(false)
+
 async function advance() {
   if (!session.value) return
   try {
     session.value = await nextTask(sessionId.value)
     evaluation.value = null
     recorder.resetRecording()
-    if (session.value.status === 'completed') return
+    if (session.value.status === 'completed') {
+      justFinished.value = true
+      return
+    }
     phase.value = 'task'
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : t('speaking.advanceFailed')
@@ -189,6 +196,8 @@ onMounted(async () => {
   border-radius: 12px;
   padding: 24px;
 }
+.summary { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.summary h1 { margin: 0; }
 .prompt {
   color: var(--text-secondary);
 }

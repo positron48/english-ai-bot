@@ -86,7 +86,7 @@
 
         <!-- completion / budget banners -->
         <div v-if="questPassed" class="chat-banner chat-banner--win" :class="{ 'chat-banner--perfect': allTasksDone }">
-          <LgLumi :pose="allTasksDone ? 'star' : 'clapping'" :size="48" />
+          <LgLumiMotion :scene="rewardScene" :still="!animateReward" :size="80" />
           <div class="chat-banner-text">
             <span v-if="allTasksDone"><LgIcon name="star-filled" :s="14" /> {{ t('chat.questPerfect') }}</span>
             <span v-else><LgIcon name="check" :s="14" /> {{ t('chat.questComplete') }}</span>
@@ -143,6 +143,7 @@
 </template>
 
 <script setup lang="ts">
+import { useQuestReward } from '../composables/useQuestReward'
 import LgLumiMotion from '../components/linglow/LgLumiMotion.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -206,6 +207,7 @@ const headerTitle = computed(() => session.value?.title || t('pictureQuest.title
 // the session only truly ends when status flips to completed or budget runs out.
 const canSend = computed(() => status.value === 'open' && !budgetExhausted.value)
 const allTasksDone = computed(() => tasks.value.length > 0 && tasks.value.every(t => t.completed))
+const { scene: rewardScene, animate: animateReward } = useQuestReward(questPassed, allTasksDone, sending)
 
 // Hint sheet is driven by the course languages (target + native), never the UI locale.
 const targetLang = computed(() => daily.context.value?.courseCode.split('_')[0] || currentCourse.value?.target_language || '')

@@ -83,3 +83,5 @@ input:checked+.switch-track:before{transform:translateX(13px)}
 @media(max-width:950px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile-art{aspect-ratio:2.05}.shell{width:calc(100% - 48px)}.player{grid-template-columns:minmax(0,1.08fr) minmax(285px,1fr)}}
 @media(max-width:680px){.shell{width:calc(100% - 32px)}.bar-inner{height:55px}.intro{margin:27px 0 18px}.intro p{max-width:30ch;margin-top:9px}.player{grid-template-columns:1fr;border-radius:15px}.stage{min-height:230px;padding:7px 0 16px}#hero-art{width:202px}.detail{padding:17px 19px 20px;gap:12px}.scene-copy p{font-size:13px;margin:7px 0 0}.detail-top .caption{font-size:10px}.arrows button{width:33px;height:33px}.collection{margin-top:25px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile-art{aspect-ratio:1.8}.section-head h2{font-size:25px}.export{margin-top:2px}.tile-name{font-size:12px}.surface-controls button{width:34px;height:34px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+.arrows button[hidden] { display: none; }

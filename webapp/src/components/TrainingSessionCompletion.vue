@@ -1,46 +1,29 @@
 <template>
   <div class="card completion-screen">
     <div class="completion-percentage">
-      <div class="percentage-circle-wrapper">
-        <svg class="percentage-circle" viewBox="0 0 120 120">
-          <circle class="percentage-circle-bg" cx="60" cy="60" r="54" fill="none" stroke="var(--bg-secondary, rgba(0, 0, 0, 0.1))" stroke-width="8" />
-          <circle class="percentage-circle-outline" cx="60" cy="60" r="54" fill="none" :stroke="percentageColor" stroke-width="8" stroke-opacity="0.2" />
-          <circle
-            class="percentage-circle-fill"
-            cx="60"
-            cy="60"
-            r="54"
-            fill="none"
-            :stroke="percentageColor"
-            stroke-width="8"
-            stroke-linecap="round"
-            :style="{ strokeDasharray: circumference, strokeDashoffset: percentageOffset }"
-          />
-        </svg>
-        <div class="percentage-text">
-          <span class="percentage-number">{{ animatedPercentage }}%</span>
-          <span class="percentage-ratio">{{ correctCards }}/{{ totalCards }}</span>
-        </div>
-
-        <div v-if="accuracyPercentage > 90 && percentageAnimationComplete" class="celebration-container">
-          <div class="fireworks">
-            <div v-for="i in 20" :key="i" class="firework" :style="getFireworkStyle(i)">
-              <div class="firework-core"></div>
-              <div v-for="j in 12" :key="j" class="firework-particle" :data-particle-index="j" :style="{ '--angle': `${j * 30}deg` }"></div>
-            </div>
-          </div>
-          <div class="confetti">
-            <div v-for="i in 50" :key="i" class="confetti-piece" :style="getConfettiStyle(i)"></div>
+      <div class="score-and-reaction">
+        <div class="percentage-circle-wrapper">
+          <svg class="percentage-circle" viewBox="0 0 120 120">
+            <circle class="percentage-circle-bg" cx="60" cy="60" r="54" fill="none" stroke="var(--bg-secondary, rgba(0, 0, 0, 0.1))" stroke-width="8" />
+            <circle class="percentage-circle-outline" cx="60" cy="60" r="54" fill="none" :stroke="percentageColor" stroke-width="8" stroke-opacity="0.2" />
+            <circle
+              class="percentage-circle-fill"
+              cx="60"
+              cy="60"
+              r="54"
+              fill="none"
+              :stroke="percentageColor"
+              stroke-width="8"
+              stroke-linecap="round"
+              :style="{ strokeDasharray: circumference, strokeDashoffset: percentageOffset }"
+            />
+          </svg>
+          <div class="percentage-text">
+            <span class="percentage-number">{{ animatedPercentage }}%</span>
+            <span class="percentage-ratio">{{ correctCards }}/{{ totalCards }}</span>
           </div>
         </div>
-
-        <div v-if="accuracyPercentage < 10 && percentageAnimationComplete" class="failure-container">
-          <div class="failure-rain">
-            <div v-for="i in 12" :key="i" class="failure-item" :style="getFailureItemStyle()">
-              <span class="failure-emoji"><LgIcon name="frown" :s="22" /></span>
-            </div>
-          </div>
-        </div>
+        <LgLumiMotion v-if="totalCards > 0" :scene="accuracyPercentage >= 70 ? 'clap' : 'support'" :size="112" />
       </div>
 
       <div class="motivational-message" :class="messageClass">
@@ -78,7 +61,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAudio } from '../composables/useAudio'
-import LgIcon from './linglow/LgIcon.vue'
+import LgLumiMotion from './linglow/LgLumiMotion.vue'
 
 const props = withDefaults(defineProps<{
   totalCards: number
@@ -208,63 +191,28 @@ const messageClass = computed(() => {
   return 'message-needs-improvement'
 })
 
-const getConfettiStyle = (index: number) => {
-  const colors = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899']
-  const angle = Math.random() * Math.PI * 2
-  const distance = 140 + Math.random() * 120
-  return {
-    '--confetti-color': colors[index % colors.length],
-    '--confetti-start-x': `${Math.cos(angle) * 90}px`,
-    '--confetti-start-y': `${Math.sin(angle) * 90}px`,
-    '--confetti-end-x': `${Math.cos(angle) * distance}px`,
-    '--confetti-end-y': `${Math.sin(angle) * distance}px`,
-    '--confetti-delay': `${Math.random() * 0.5}s`,
-    '--confetti-duration': `${1.5 + Math.random()}s`,
-  } as Record<string, string>
-}
-const getFailureItemStyle = () => ({
-  '--start-x': `${(Math.random() - 0.5) * 400}px`,
-  '--end-x': `${(Math.random() - 0.5) * 400}px`,
-  '--delay': `${0.2 + Math.random() * 0.6}s`,
-  '--duration': `${1.8 + Math.random() * 0.7}s`,
-}) as Record<string, string>
-/** Same geometry as TrainingView.vue — burst from circle edge (r≈90px for 200px wrapper) */
-const getFireworkStyle = (_index: number) => {
-  const startAngle = Math.random() * 360
-  const startAngleRad = (startAngle * Math.PI) / 180
-  const circleRadius = 90
-  const startX = Math.cos(startAngleRad) * circleRadius
-  const startY = Math.sin(startAngleRad) * circleRadius
-  const delay = Math.random() * 1.2
-  const size = 0.8 + Math.random() * 0.4
-  return {
-    '--firework-x': `${startX}px`,
-    '--firework-y': `${startY}px`,
-    '--delay': `${delay}s`,
-    '--firework-size': size,
-  } as Record<string, string | number>
-}
-
-watch(() => [props.totalCards, props.correctCards], () => {
+watch([() => props.totalCards, () => props.correctCards], (_result, _previous, onCleanup) => {
   animatedPercentage.value = 0
   animatedPercentageOffset.value = circumference.value
   percentageAnimationComplete.value = false
   const target = accuracyPercentage.value
-  const duration = 1500
+  const duration = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1500
+  let frame: number
   const startTime = Date.now()
   const animate = () => {
-    const progress = Math.min((Date.now() - startTime) / duration, 1)
+    const progress = duration ? Math.min((Date.now() - startTime) / duration, 1) : 1
     const eased = 1 - Math.pow(1 - progress, 3)
     animatedPercentage.value = Math.round(target * eased)
     animatedPercentageOffset.value = circumference.value * (1 - (eased * target) / 100)
-    if (progress < 1) requestAnimationFrame(animate)
+    if (progress < 1) frame = requestAnimationFrame(animate)
     else {
       animatedPercentage.value = target
       animatedPercentageOffset.value = circumference.value * (1 - target / 100)
       percentageAnimationComplete.value = true
     }
   }
-  requestAnimationFrame(animate)
+  frame = requestAnimationFrame(animate)
+  onCleanup(() => cancelAnimationFrame(frame))
 }, { immediate: true })
 
 watch([() => percentageAnimationComplete.value, () => accuracyPercentage.value], ([complete, percentage]) => {
@@ -277,7 +225,8 @@ watch([() => percentageAnimationComplete.value, () => accuracyPercentage.value],
 <style scoped>
 .completion-screen { text-align: center; position: relative; overflow: hidden; padding: 40px 20px; }
 .completion-percentage { margin: 20px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
-.percentage-circle-wrapper { position: relative; width: 200px; height: 200px; flex-shrink: 0; }
+.score-and-reaction { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; max-width: 100%; }
+.percentage-circle-wrapper { position: relative; width: clamp(132px, 38vw, 200px); aspect-ratio: 1; flex-shrink: 0; }
 .percentage-circle { width: 100%; height: 100%; transform: rotate(-90deg); }
 .percentage-circle-bg { opacity: 0.2; }
 .percentage-circle-fill { transition: stroke 0.3s ease; }
@@ -294,218 +243,4 @@ watch([() => percentageAnimationComplete.value, () => accuracyPercentage.value],
 .remaining-cards-info { padding: 10px 14px; border-radius: 10px; background: var(--bg-secondary); color: var(--text-secondary); }
 .remaining-label { font-weight: 600; margin-right: 6px; }
 .btn-continue { width: 100%; }
-.celebration-container {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 0;
-  height: 0;
-  pointer-events: none;
-  overflow: visible;
-  z-index: 2;
-}
-.failure-container {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: visible;
-  z-index: 2;
-}
-.fireworks {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-}
-.confetti {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  inset: 0;
-}
-.failure-rain {
-  position: absolute;
-  inset: 0;
-}
-.confetti-piece,
-.failure-item {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-}
-.firework {
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  top: 0;
-  left: 0;
-  transform: translate(var(--firework-x, 0), var(--firework-y, 0)) scale(var(--firework-size, 1));
-  animation: firework-explode-session 2s ease-out var(--delay, 0s) forwards;
-}
-.firework-core {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff 0%, #ffd700 50%, transparent 100%);
-  box-shadow: 0 0 10px rgba(255, 215, 0, 0.8), 0 0 20px rgba(255, 215, 0, 0.5);
-  animation: firework-core-pulse-session 0.3s ease-out var(--delay, 0s) forwards;
-  transform: translate(-50%, -50%);
-  top: 50%;
-  left: 50%;
-}
-.firework-particle {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--particle-color, #10b981);
-  top: 0;
-  left: 0;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 0 6px var(--particle-color, #10b981);
-  animation: particle-fly-session 2s ease-out var(--delay, 0s) forwards;
-}
-.firework:nth-child(3n + 1) .firework-particle {
-  --particle-color: #3b82f6;
-}
-.firework:nth-child(3n + 2) .firework-particle {
-  --particle-color: #f59e0b;
-}
-.firework:nth-child(3n + 3) .firework-particle {
-  --particle-color: #ec4899;
-}
-.firework:nth-child(4n + 1) .firework-particle {
-  --particle-color: #10b981;
-}
-.firework:nth-child(4n + 2) .firework-particle {
-  --particle-color: #8b5cf6;
-}
-.confetti-piece {
-  width: 8px;
-  height: 12px;
-  background: var(--confetti-color);
-  transform: translate(var(--confetti-start-x), var(--confetti-start-y));
-  animation: confetti-fly var(--confetti-duration) ease-out var(--confetti-delay) forwards;
-}
-.failure-item {
-  font-size: 28px;
-  transform: translate(var(--start-x), -200px);
-  animation: failure-fall var(--duration) ease-in var(--delay) forwards;
-}
-.failure-emoji {
-  display: inline-block;
-}
-@keyframes firework-explode-session {
-  0% {
-    opacity: 1;
-    transform: translate(var(--firework-x, 0), var(--firework-y, 0)) scale(var(--firework-size, 1));
-  }
-  15% {
-    opacity: 1;
-    transform: translate(var(--firework-x, 0), var(--firework-y, 0)) scale(calc(var(--firework-size, 1) * 1.5));
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--firework-x, 0), var(--firework-y, 0)) scale(0);
-  }
-}
-@keyframes firework-core-pulse-session {
-  0% {
-    transform: translate(-50%, -50%) scale(0);
-    opacity: 1;
-  }
-  50% {
-    transform: translate(-50%, -50%) scale(2);
-    opacity: 0.8;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(3);
-    opacity: 0;
-  }
-}
-@keyframes particle-fly-session {
-  0% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1) rotate(0deg);
-  }
-  50% {
-    opacity: 1;
-    transform: translate(-50%, -50%) translateX(calc(var(--offset-x, 0) * 0.5)) translateY(calc(var(--offset-y, 0) * 0.5)) scale(1.2) rotate(180deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) translateX(var(--offset-x, 0)) translateY(var(--offset-y, 0)) scale(0) rotate(360deg);
-  }
-}
-@keyframes confetti-fly {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translate(var(--confetti-end-x), var(--confetti-end-y)) rotate(480deg);
-  }
-}
-@keyframes failure-fall {
-  from {
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translate(var(--end-x), 260px) rotate(360deg);
-  }
-}
-.firework-particle[data-particle-index='1'] {
-  --offset-x: 100px;
-  --offset-y: 0px;
-}
-.firework-particle[data-particle-index='2'] {
-  --offset-x: 86.6px;
-  --offset-y: -50px;
-}
-.firework-particle[data-particle-index='3'] {
-  --offset-x: 50px;
-  --offset-y: -86.6px;
-}
-.firework-particle[data-particle-index='4'] {
-  --offset-x: 0px;
-  --offset-y: -100px;
-}
-.firework-particle[data-particle-index='5'] {
-  --offset-x: -50px;
-  --offset-y: -86.6px;
-}
-.firework-particle[data-particle-index='6'] {
-  --offset-x: -86.6px;
-  --offset-y: -50px;
-}
-.firework-particle[data-particle-index='7'] {
-  --offset-x: -100px;
-  --offset-y: 0px;
-}
-.firework-particle[data-particle-index='8'] {
-  --offset-x: -86.6px;
-  --offset-y: 50px;
-}
-.firework-particle[data-particle-index='9'] {
-  --offset-x: -50px;
-  --offset-y: 86.6px;
-}
-.firework-particle[data-particle-index='10'] {
-  --offset-x: 0px;
-  --offset-y: 100px;
-}
-.firework-particle[data-particle-index='11'] {
-  --offset-x: 50px;
-  --offset-y: 86.6px;
-}
-.firework-particle[data-particle-index='12'] {
-  --offset-x: 86.6px;
-  --offset-y: 50px;
-}
 </style>

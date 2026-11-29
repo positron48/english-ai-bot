@@ -1,21 +1,22 @@
 <template>
   <span class="lg-lumi-motion" :role="label ? 'status' : undefined">
     <picture aria-hidden="true">
-      <source media="(prefers-reduced-motion: no-preference)" :srcset="imageURL(scene)" />
-      <img :src="imageURL(scene + '-still')" :width="size" :height="size" alt="" />
+      <source v-if="!still" media="(prefers-reduced-motion: no-preference)" :srcset="imageURL(scene)" />
+      <img :src="imageURL(scene.replace('-once', '') + '-still')" :width="size" :height="size" alt="" />
     </picture>
     <span v-if="label">{{ label }}</span>
   </span>
 </template>
 
 <script lang="ts">
-export type LumiScene = 'card' | 'plan' | 'search' | 'check' | 'dialogue' | 'audio' | 'book' | 'journal' | 'welcome'
+export type LumiScene = 'card' | 'plan' | 'search' | 'check' | 'dialogue' | 'audio' | 'book' | 'journal' | 'welcome' | 'clap' | 'support' | 'trophy' | 'card-once' | 'book-once'
 </script>
 
 <script setup lang="ts">
 withDefaults(defineProps<{
   scene: LumiScene
   size?: number
+  still?: boolean
   label?: string
 }>(), { size: 80 })
 

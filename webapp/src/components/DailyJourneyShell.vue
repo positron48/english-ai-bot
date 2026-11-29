@@ -1,6 +1,6 @@
 <template>
   <section class="journey-shell" :aria-label="t('dailyJourney.title')" :aria-busy="busy">
-    <DailyJourneyMap v-if="journey" :steps="journey.steps" :current-id="current?.id" :finished="journey.status === 'completed'" />
+    <DailyJourneyMap v-if="journey" :steps="journey.steps" :current-id="current?.id" :animate-trophy="animateTrophy" :finished="journey.status === 'completed'" />
     <div v-if="error" class="error" role="alert"><p>{{ error }}</p><button :disabled="busy" @click="$emit('retry')">{{ t('common.retry') }}</button><button :disabled="busy" @click="$emit('reload')">{{ t('dailyJourney.reload') }}</button></div>
     <div v-if="!journey" class="intro">
       <LgLumiMotion v-if="busy && !error" scene="plan" :size="160" />
@@ -28,6 +28,7 @@
 </template>
 <script setup lang="ts">
 import LgLumiMotion from './linglow/LgLumiMotion.vue'
+import { currentUserScope } from '../api/sessionScope'
 import { journeyStepTitle, journeyStepGoal } from './dailyJourney/labels'
 import { useI18n } from 'vue-i18n'
 import { computed, nextTick, ref, watch } from 'vue'
@@ -38,6 +39,23 @@ import { currentJourneyStep, journeySkipAvailable, type DailyJourney, type Journ
 const { t } = useI18n()
 const props = defineProps<{ journey: DailyJourney | null; busy: boolean; error?: string; hasPendingAction?: boolean }>()
 defineEmits<{ start: []; retry: []; reload: []; action: [action: JourneyActionType, payload: Record<string, unknown>]; 'open-step': [step: JourneyStep] }>()
+const animateTrophy = ref(false)
+// The final exercise returns to a newly mounted map. Keep the active route across that navigation.
+watch([() => props.journey?.id, () => props.journey?.status], ([id, status], previous) => {
+  animateTrophy.value = false
+  if (!id || !props.journey) return
+  const key = `linglow:active-route:${currentUserScope()}:${props.journey.courseCode}`
+  const justCompleted = status === 'completed' && previous?.[0] === id && previous[1] === 'active'
+  animateTrophy.value = justCompleted
+  try {
+    if (status === 'active') sessionStorage.setItem(key, id)
+    else if (sessionStorage.getItem(key) === id) {
+      animateTrophy.value = status === 'completed'
+      sessionStorage.removeItem(key)
+    }
+  } catch { /* The in-place transition still works without browser storage. */ }
+}, { immediate: true })
+
 const heading = ref<HTMLElement | null>(null)
 const current = computed(() => currentJourneyStep(props.journey))
 const canSkip = computed(() => current.value && !current.value.required && journeySkipAvailable(props.journey))

@@ -212,7 +212,7 @@
 
           <!-- completion / budget banners -->
           <div v-if="questPassed" class="chat-banner chat-banner--win" :class="{ 'chat-banner--perfect': allTasksDone }">
-            <LgLumi pose="clapping" :size="48" />
+            <LgLumiMotion :scene="rewardScene" :still="!animateReward" :size="80" />
             <div class="chat-banner-text">
               <span v-if="allTasksDone"><LgIcon name="star-filled" :s="14" /> {{ t('chat.questPerfect') }}</span>
               <span v-else><LgIcon name="check" :s="14" /> {{ t('chat.questComplete') }}</span>
@@ -257,6 +257,7 @@
 
 <script setup lang="ts">
 import LgLoader from '../components/linglow/LgLoader.vue'
+import { useQuestReward } from '../composables/useQuestReward'
 import LgLumiMotion from '../components/linglow/LgLumiMotion.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -278,7 +279,6 @@ import LgActivityIcon from '../components/linglow/LgActivityIcon.vue'
 import LgSpeechBubble from '../components/linglow/LgSpeechBubble.vue'
 import ClickableText from '../components/ClickableText.vue'
 import LgButton from '../components/linglow/LgButton.vue'
-import LgLumi from '../components/linglow/LgLumi.vue'
 import ConversationAlternative from '../components/ConversationAlternative.vue'
 import VoiceMicButton from '../components/VoiceMicButton.vue'
 import { useCourse } from '../composables/useCourse'
@@ -366,6 +366,7 @@ const lastReply = computed(() => {
   return seq ? { seq, original: previous.content, reaction: last.content } : null
 })
 const allTasksDone = computed(() => tasks.value.length > 0 && tasks.value.every(t => t.completed))
+const { scene: rewardScene, animate: animateReward } = useQuestReward(questPassed, allTasksDone, sending)
 const npcInitial = computed(() => (session.value?.npc_name || '?').trim().slice(0, 1).toUpperCase())
 
 function goBack() {
