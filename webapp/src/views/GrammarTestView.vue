@@ -11,23 +11,15 @@
     <div v-else-if="testSubmitted && result" class="test-results">
       <div class="results-header">
         <h1>{{ t('grammar.testResults') }}</h1>
-        <div class="score-display-wrapper">
-          <div class="score-display" :class="{ 'passed': result.passed, 'failed': !result.passed }">
-            <div class="score-value">{{ animatedScore }}%</div>
-            <div class="score-label">{{ result.passed ? t('grammar.passed') : t('grammar.failed') }}</div>
-            
-            <LgLumiMotion v-if="result.total > 0" :scene="result.passed ? 'clap' : 'support'" :size="96" />
-          </div>
-        </div>
+        <SessionResult
+          kind="test"
+          :correct="result.correct"
+          :total="result.total"
+          :passed="result.passed"
+          :sounds-enabled="settings.soundsEnabled"
+        />
       </div>
-      
-      <div class="results-summary">
-        <p>{{ t('grammar.youAnswered', { correct: result.correct, total: result.total }) }}</p>
-        <p v-if="!result.passed" class="retry-hint">
-          {{ t('grammar.needAtLeast50') }}
-        </p>
-      </div>
-      
+
       <div class="results-details">
         <h2>{{ t('grammar.detailedResults') }}</h2>
         <div
@@ -192,7 +184,7 @@
 </template>
 
 <script setup lang="ts">
-import LgLumiMotion from '../components/linglow/LgLumiMotion.vue'
+import SessionResult from '../components/SessionResult.vue'
 import LgLoader from '../components/linglow/LgLoader.vue'
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -209,8 +201,8 @@ import {
   GRAMMAR_TEST_REPORT_CATEGORIES,
   buildReportComment,
 } from '../constants/contentReportCategories'
+import { useResultAudioGesture } from '../composables/useResultAudio'
 import { useSettings } from '../composables/useSettings'
-import { useAudio } from '../composables/useAudio'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -218,7 +210,7 @@ const router = useRouter()
 const daily = useDailyJourneyGrammar()
 
 const { settings } = useSettings()
-const { playVictory, playDefeat } = useAudio()
+useResultAudioGesture(() => settings.value.soundsEnabled)
 
 const scope = computed(() => {
   if (route.path.includes('/chapter/')) {
@@ -253,8 +245,6 @@ const testSubmitted = ref(false)
 const result = ref<{ results: any[]; [key: string]: any } | null>(null)
 const questionRefs = ref<any[]>([])
 const showExitConfirm = ref(false)
-const animatedScore = ref(0)
-const percentageAnimationComplete = ref(false)
 const expandedCorrectResults = ref<Record<string, boolean>>({})
 const nextChapterId = ref<string | null>(null)
 const nextSectionId = ref<string | null>(null)
@@ -367,20 +357,12 @@ const resetTestStateForNewRoute = () => {
   currentQuestionIndex.value = 0
   submitting.value = false
   questionRefs.value = []
-  animatedScore.value = 0
-  percentageAnimationComplete.value = false
   expandedCorrectResults.value = {}
   nextChapterId.value = null
   nextSectionId.value = null
   isLastChapterInCategory.value = false
   nextActionLoading.value = false
 }
-
-// Calculate accuracy percentage
-const accuracyPercentage = computed(() => {
-  if (!result.value || result.value.total === 0) return 0
-  return Math.round((result.value.correct / result.value.total) * 100)
-})
 
 const setQuestionRef = (index: number, el: any) => {
   if (el) {
@@ -415,7 +397,6 @@ const applyJourneyTestState = (state: Awaited<ReturnType<typeof daily.ready>>) =
   answers.value = new Map(state.questions.flatMap((q, index) => state.answers[index] === undefined ? [] : [[getQuestionKey(q), state.answers[index]]]))
   result.value = state.result || null
   testSubmitted.value = !!state.result
-  if (state.result) nextTick(() => animateScore(state.result!.score))
 }
 
 const loadTest = async () => {
@@ -499,30 +480,6 @@ const handleExitConfirm = () => {
   goBack()
 }
 
-const animateScore = (targetScore: number) => {
-  animatedScore.value = 0
-  percentageAnimationComplete.value = false
-  const duration = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1500
-  const startTime = Date.now()
-  
-  const animate = () => {
-    const elapsed = Date.now() - startTime
-    const progress = duration ? Math.min(elapsed / duration, 1) : 1
-    // Easing function (ease-out cubic) - matches CSS cubic-bezier(0.4, 0, 0.2, 1)
-    const eased = 1 - Math.pow(1 - progress, 3)
-    animatedScore.value = Math.round(targetScore * eased)
-    
-    if (progress < 1) {
-      requestAnimationFrame(animate)
-    } else {
-      animatedScore.value = targetScore
-      percentageAnimationComplete.value = true
-    }
-  }
-  
-  requestAnimationFrame(animate)
-}
-
 const submitTest = async () => {
   if (daily.isJourney.value) { await saveJourneyAnswer(); return }
   // Build array of answer objects with explicit question identification
@@ -584,11 +541,6 @@ const submitTest = async () => {
     // Trigger haptic feedback
     triggerHapticFeedback(data.passed)
     
-    // Start score animation after DOM update
-    // Sounds will be played by watch when animation completes
-    nextTick(() => {
-      animateScore(data.score)
-    })
   } catch (err: any) {
     error.value = err.message || 'Failed to submit test'
     // Failed to submit grammar test
@@ -596,16 +548,6 @@ const submitTest = async () => {
     submitting.value = false
   }
 }
-
-watch([() => percentageAnimationComplete.value, () => accuracyPercentage.value], ([complete, percentage]) => {
-  if (!complete || !settings.value.soundsEnabled) return
-  
-  if (percentage > 90) {
-    playVictory(settings.value.soundTheme)
-  } else if (percentage < 10) {
-    playDefeat(settings.value.soundTheme)
-  }
-})
 
 const goBack = () => {
   if (daily.isJourney.value) { void (daily.data.value?.result?.passed ? daily.acknowledge() : daily.back()); return }
@@ -618,8 +560,6 @@ const goBack = () => {
 
 const retryTest = async () => {
   if (daily.isJourney.value) {
-    animatedScore.value = 0
-    percentageAnimationComplete.value = false
     expandedCorrectResults.value = {}
     await daily.act('start', { retry_test: true })
     if (!daily.error.value) await loadTest()
@@ -628,8 +568,6 @@ const retryTest = async () => {
   testSubmitted.value = false
   answers.value.clear()
   currentQuestionIndex.value = 0
-  animatedScore.value = 0
-  percentageAnimationComplete.value = false
   expandedCorrectResults.value = {}
   nextChapterId.value = null
   nextSectionId.value = null
@@ -984,67 +922,6 @@ onBeforeRouteUpdate(async (to, from) => {
 .results-header {
   text-align: center;
   margin-bottom: 32px;
-}
-
-.score-display-wrapper {
-  position: relative;
-  display: inline-block;
-  width: 100%;
-  max-width: 400px;
-}
-
-.score-display {
-  margin: 24px 0;
-  padding: 32px;
-  border-radius: 12px;
-  background: var(--card-bg);
-  border: 3px solid;
-  position: relative;
-  overflow: visible;
-}
-
-.score-display.passed {
-  border-color: var(--color-success);
-  background: rgba(40, 167, 69, 0.1);
-}
-
-.score-display.failed {
-  border-color: var(--color-danger);
-  background: rgba(220, 53, 69, 0.1);
-}
-
-.score-value {
-  font-size: 48px;
-  font-weight: bold;
-  margin-bottom: 8px;
-  transition: transform 0.1s ease-out;
-}
-
-.score-display.passed .score-value {
-  color: var(--color-success);
-}
-
-.score-display.failed .score-value {
-  color: var(--color-danger);
-}
-
-.score-label {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.results-summary {
-  text-align: center;
-  margin-bottom: 32px;
-  padding: 20px;
-  background: var(--bg-tertiary);
-  border-radius: 8px;
-}
-
-.retry-hint {
-  margin-top: 12px;
-  color: var(--text-secondary);
-  font-size: 14px;
 }
 
 .results-details {

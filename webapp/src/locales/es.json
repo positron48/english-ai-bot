@@ -1,4 +1,19 @@
 {
+  "sessionResult": {
+    "stars": "{count} de 3 estrellas",
+    "ratio": "Respuestas correctas: {correct} de {total}",
+    "complete": "Entrenamiento completado",
+    "good": "¡Buen trabajo!",
+    "keepItUp": "¡Sigue así!",
+    "perfect": "¡Sin ningún error!",
+    "passed": "¡Prueba superada!",
+    "failed": "Prueba no superada",
+    "allWords": "Todas las palabras ya están en tu lista de práctica.",
+    "missedWords": "Las palabras que has fallado ya están en tu lista de práctica.",
+    "passThreshold": "Para aprobar necesitas al menos {count} aciertos de {total}.",
+    "edits": "Para Linglow se han mezclado fragmentos breves con efectos de sonido.",
+    "credits": "Créditos de música y sonido"
+  },
   "screenLoading": {
     "home": "Abriendo la página de inicio…",
     "city": "Abriendo el mapa de la ciudad…",

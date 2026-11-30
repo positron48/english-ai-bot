@@ -98,6 +98,22 @@
           </button>
         </div>
       </div>
+      <details class="prf-row--credits">
+        <summary>{{ t('sessionResult.credits') }}</summary>
+        <p>
+          Kevin MacLeod · <a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700069">Bossa Antigua</a>,
+          <a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100474">Funkorama</a>,
+          <a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900023">Celebration</a>,
+          <a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600060">Thinking Music</a>
+          · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+          {{ t('sessionResult.edits') }}
+        </p>
+        <p>
+          Kenney · <a href="https://kenney.nl/assets/ui-audio">UI Audio</a>,
+          <a href="https://kenney.nl/assets/rpg-audio">RPG Audio</a>
+          · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.
+        </p>
+      </details>
       <div class="prf-row prf-row--col">
         <div class="prf-row-head">
           <div class="prf-row-info">
@@ -659,6 +675,11 @@ const handleLogout = () => {
 </script>
 
 <style scoped>
+.prf-row--credits { padding: 10px 16px; font-size: 13px; color: var(--subtext); }
+.prf-row--credits summary { cursor: pointer; }
+.prf-row--credits p { margin: 8px 0 0; line-height: 1.5; }
+.prf-row--credits a { color: inherit; text-decoration: underline; }
+
 /* ── Profile page layout ── */
 .prf-page { padding-bottom: 32px; }
 

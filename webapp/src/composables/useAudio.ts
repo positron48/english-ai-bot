@@ -38,6 +38,16 @@ function ensureAudio(): AudioContext {
   return ctx
 }
 
+export function getAudioBus() {
+  if (!('AudioContext' in window || 'webkitAudioContext' in window)) return null
+  try {
+    const context = ensureAudio()
+    return { context, output: master! }
+  } catch {
+    return null
+  }
+}
+
 async function unlock() {
   const c = ensureAudio()
   if (c.state === 'suspended') await c.resume()

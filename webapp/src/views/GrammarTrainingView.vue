@@ -29,7 +29,7 @@
         :show-continue-button="true"
         :show-continue-without-due-cards="true"
         :sounds-enabled="settings.soundsEnabled"
-        :sound-theme="settings.soundTheme"
+        kind="grammar"
         @continue="daily.isJourney.value ? daily.back() : startSession()"
       />
     </div>
@@ -159,10 +159,12 @@ import {
   GRAMMAR_TRAINING_REPORT_CATEGORIES,
   buildReportComment
 } from '../constants/contentReportCategories'
+import { useResultAudioGesture } from '../composables/useResultAudio'
 import { useSettings } from '../composables/useSettings'
 import { useDailyJourneyGrammar } from '../composables/useDailyJourneyGrammar'
 
 const { settings } = useSettings()
+useResultAudioGesture(() => settings.value.soundsEnabled)
 
 const router = useRouter()
 const daily = useDailyJourneyGrammar('grammar_srs')

@@ -1,4 +1,19 @@
 {
+  "sessionResult": {
+    "stars": "{count} of 3 stars",
+    "ratio": "Correct answers: {correct} of {total}",
+    "complete": "Training complete",
+    "good": "Good work!",
+    "keepItUp": "Keep it up!",
+    "perfect": "A perfect score!",
+    "passed": "Test passed!",
+    "failed": "Test not passed",
+    "allWords": "All words have been added to your practice.",
+    "missedWords": "The words you missed have been added to your practice.",
+    "passThreshold": "You need at least {count} correct answers out of {total} to pass.",
+    "edits": "Short excerpts have been mixed with sound effects for Linglow.",
+    "credits": "Music and sound credits"
+  },
   "screenLoading": {
     "home": "Opening your home page…",
     "city": "Opening the city map…",

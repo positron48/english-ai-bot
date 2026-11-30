@@ -12,7 +12,7 @@
       :estimated-time-for-remaining="estimatedTimeForRemaining"
       :show-continue-button="true"
       :show-continue-without-due-cards="daily.isJourney.value"
-      :sounds-enabled="false"
+      :sounds-enabled="settings.soundsEnabled"
       :continue-label="daily.isJourney.value ? t('dailyJourney.returnToRoute') : undefined"
       @continue="daily.isJourney.value ? daily.back() : startTraining()"
     />
@@ -525,6 +525,7 @@ import { apiClient } from '../api/client'
 import { contentReportClient } from '../api/contentReportClient'
 import { useDailyJourneyWordClient } from '../composables/useDailyJourneyWordClient'
 import { showAlert } from '../composables/useDialog'
+import { useResultAudioGesture } from '../composables/useResultAudio'
 import { useSettings } from '../composables/useSettings'
 import { useAudio } from '../composables/useAudio'
 import { useTrainingUpcoming } from '../composables/useTrainingUpcoming'
@@ -636,8 +637,6 @@ const networkError = ref(false)
 const networkErrorRetrying = ref(false)
 const networkErrorAttempt = ref(0)
 const networkErrorMaxAttempts = ref(3)
-const animatedPercentage = ref(0)
-const percentageAnimationComplete = ref(false)
 const upcomingChartCanvas = ref<HTMLCanvasElement | null>(null)
 const { upcomingCardsLoaded, loadUpcomingCards } = useTrainingUpcoming(upcomingChartCanvas)
 let networkErrorHideTimer: ReturnType<typeof setTimeout> | null = null
@@ -740,7 +739,8 @@ const sameTrainingCard = (a: Card | null | undefined, b: Card | null | undefined
 
 // Settings
 const { settings, setAutoplayPronunciation } = useSettings()
-const { playSuccess, playFail, playVictory, playDefeat, getWordPronunciationURL, playWordPronunciation } = useAudio()
+useResultAudioGesture(() => settings.value.soundsEnabled)
+const { playSuccess, playFail, getWordPronunciationURL, playWordPronunciation } = useAudio()
 
 // Target-language side of the card (e.g. EN in RU→EN when direction is en_ru)
 const isTargetLangSide = computed(() => {
@@ -1008,16 +1008,6 @@ const estimatedTimeForRemaining = computed(() => {
   }
 })
 
-// Calculate accuracy percentage
-const accuracyPercentage = computed(() => {
-  if (trainingStats.value.totalCards === 0) return 0
-  return Math.round((trainingStats.value.correctCards / trainingStats.value.totalCards) * 100)
-})
-
-// Percentage circle calculations
-const circumference = computed(() => 2 * Math.PI * 54)
-const animatedPercentageOffset = ref(0)
-
 // Success particle styles - explode outward from center
 const getSuccessParticleStyle = (index: number) => {
   // Random angle (0-360 degrees)
@@ -1038,52 +1028,6 @@ const getSuccessParticleStyle = (index: number) => {
     '--particle-delay': `${delay}s`
   }
 }
-
-// Animate percentage when training completes
-watch(() => sessionComplete.value, (complete) => {
-  if (complete) {
-    animatedPercentage.value = 0
-    animatedPercentageOffset.value = circumference.value // Start from full (empty circle)
-    percentageAnimationComplete.value = false
-    const target = accuracyPercentage.value
-    const duration = 1500 // 1.5 seconds
-    const startTime = Date.now()
-    
-    const animate = () => {
-      const elapsed = Date.now() - startTime
-      const progress = Math.min(elapsed / duration, 1)
-      // Easing function (ease-out cubic) - matches CSS cubic-bezier(0.4, 0, 0.2, 1)
-      // CSS cubic-bezier(0.4, 0, 0.2, 1) approximates to ease-out cubic
-      const eased = 1 - Math.pow(1 - progress, 3)
-      animatedPercentage.value = Math.round(target * eased)
-      // Animate circle offset simultaneously
-      animatedPercentageOffset.value = circumference.value * (1 - eased * target / 100)
-      
-      if (progress < 1) {
-        requestAnimationFrame(animate)
-      } else {
-        animatedPercentage.value = target
-        animatedPercentageOffset.value = circumference.value * (1 - target / 100)
-        percentageAnimationComplete.value = true
-      }
-    }
-    
-    requestAnimationFrame(animate)
-  }
-})
-
-// Play victory/defeat melodies when animations start
-watch([() => percentageAnimationComplete.value, () => accuracyPercentage.value], ([complete, percentage]) => {
-  if (!complete || !settings.value.soundsEnabled) return
-  
-  if (percentage > 90) {
-    // Victory - play when fireworks animation starts
-    playVictory(settings.value.soundTheme)
-  } else if (percentage < 10) {
-    // Defeat - play when failure animation starts
-    playDefeat(settings.value.soundTheme)
-  }
-})
 
 // Calculate progress for circular progress bar (delay timer)
 const delayCircumference = computed(() => {
