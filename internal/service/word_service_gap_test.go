@@ -132,10 +132,14 @@ func wordServiceGapExpectLookupMissesBeforeLemma(mock sqlmock.Sqlmock, lemma, co
 
 func wordServiceGapExpectLemmaNotFound(mock sqlmock.Sqlmock, lemma, course string) {
 	wordServiceGapExpectWordFormLookupMiss(mock, lemma, course)
-	mock.ExpectQuery(`FROM word_cards\s+WHERE LOWER\(word\) = LOWER\(\?\) AND course_code IS NOT DISTINCT FROM \?`).
+	wordServiceGapExpectExactLemmaMiss(mock, lemma, course)
+	mock.ExpectQuery(`FROM verb_forms_dict d`).
 		WithArgs(lemma, course).
 		WillReturnError(sql.ErrNoRows)
-	mock.ExpectQuery(`FROM verb_forms_dict d`).
+}
+
+func wordServiceGapExpectExactLemmaMiss(mock sqlmock.Sqlmock, lemma, course string) {
+	mock.ExpectQuery(`FROM word_cards\s+WHERE LOWER\(word\) = LOWER\(\?\) AND course_code IS NOT DISTINCT FROM \?`).
 		WithArgs(lemma, course).
 		WillReturnError(sql.ErrNoRows)
 }
@@ -513,7 +517,7 @@ func TestWordServiceGap_SpanishForcedNativeLanguageRetry(t *testing.T) {
 	}
 	defer db.Close()
 
-	wordServiceGapExpectLemmaNotFound(mock, "perro", "es_ru")
+	wordServiceGapExpectExactLemmaMiss(mock, "perro", "es_ru")
 	wordServiceGapExpectAISave(mock, "perro", "es_ru", 31)
 
 	first := `{"lemma":"perro","pos":"noun","definition_native":"dog","examples":[{"example_target":"El perro ladra.","gloss_native":"The dog barks."}]}`
@@ -600,7 +604,7 @@ func TestWordServiceGap_SpanishGenderLexiconOnSave(t *testing.T) {
 	}
 	defer db.Close()
 
-	wordServiceGapExpectLemmaNotFound(mock, "gato", "es_ru")
+	wordServiceGapExpectExactLemmaMiss(mock, "gato", "es_ru")
 	wordServiceGapExpectAISave(mock, "gato", "es_ru", 51)
 
 	aiResp := `{"lemma":"gato","pos":"","definition_native":"кот","opposite_gender_word":"gata"}`
@@ -863,7 +867,7 @@ func TestWordServiceGap_getWordDefinitionForCourse_LemmaCommaAndSpanishVerb(t *t
 			t.Fatal(err)
 		}
 		defer db.Close()
-		wordServiceGapExpectLemmaNotFound(mock, "hablar", "es_ru")
+		wordServiceGapExpectExactLemmaMiss(mock, "hablar", "es_ru")
 		wordServiceGapExpectAISave(mock, "hablar", "es_ru", 102)
 
 		aiResp := `{"lemma":"hablar","pos":"verb","definition_native":"говорить","verb_forms":{"v1":"hablar","v2":"habló","v3":"hablado"}}`
