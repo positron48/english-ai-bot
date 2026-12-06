@@ -19,6 +19,11 @@ access from Codex. When production DB inspection is needed, provide the exact
 SQL/command for the human operator to run on the server and ask them to paste
 the output back.
 
+For current and future open content complaints, the user authorizes targeted
+read-only production SQL checks over `ssh home-ru-admin`. Run the documented
+`kubectl exec` on the server and compare only the affected course content with
+the expected records before resolving the verified report IDs.
+
 There is no postgres pod in the `linglow` namespace, and the `linglow` app
 image does not bundle a `psql` client. The actual Postgres instance backing
 `linglow_unified` lives in the `english` namespace, as `deploy/english-postgres`

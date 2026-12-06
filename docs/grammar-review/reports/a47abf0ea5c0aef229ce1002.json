@@ -1,13 +1,13 @@
 {
   "version": 1,
   "source": "courses/spanish-grammar/chapters/084.es.grammar.prepositions_verb_patterns.prepositions_time_movement_desde_hasta_hacia_por_para/03-questions.json",
-  "source_sha256": "b9494e80f2b906a75704427e1af6ff6b614378b5d3fc874782339de84fbea95e",
+  "source_sha256": "9b4ccd011f96d012000b55ff228d2b5b06d9e833b8f69a6ea79c8b24b233c450",
   "context_sha256": "c6c3b071d640e345d6d318e36db316be59921663622cbc4712a26b55947bdfd3",
-  "editor": "Codex editor 2026-09-05",
-  "verifier": "Anton Filatov (user)",
-  "phase": "done",
-  "reviewed_at": "2026-09-05T10:11:54.106937Z",
-  "verified_at": "2026-09-06T17:58:18.569986Z",
+  "editor": "Codex complaints triage 2026-12-06",
+  "verifier": "",
+  "phase": "awaiting_verification",
+  "reviewed_at": "2026-12-06T09:10:23.859860+00:00",
+  "verified_at": "",
   "questions": [
     {
       "id": "q1",
@@ -23,15 +23,15 @@
     },
     {
       "id": "q3",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "Para una empresa обозначает работодателя, desde las nueve hasta las cinco — рабочие часы, а por teléfono — способ связи.",
+      "verification": "pending"
     },
     {
       "id": "q4",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "Desde el lunes обозначает начало периода, а hasta el viernes — его конец.",
+      "verification": "pending"
     },
     {
       "id": "q5",
@@ -84,8 +84,8 @@
     {
       "id": "q11",
       "decision": "fixed",
-      "note": "Исправлены или уточнены поля: correct_answer, explanation. Устранена смысловая, языковая или ключевая неоднозначность.",
-      "verification": "ok"
+      "note": "Estudio español называет занятие. Desde enero задаёт начало периода, а hasta junio — его конец.",
+      "verification": "pending"
     },
     {
       "id": "q12",
@@ -119,9 +119,9 @@
     },
     {
       "id": "q16",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "Soy de Lima означает «я родом из Лимы». Vivo en Madrid desde septiembre сообщает, с какого месяца я там живу.",
+      "verification": "pending"
     },
     {
       "id": "q17",
@@ -173,9 +173,9 @@
     },
     {
       "id": "q24",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "Desde septiembre del año pasado задаёт начало занятий. Настоящее время estudio показывает, что они продолжаются.",
+      "verification": "pending"
     },
     {
       "id": "q25",
@@ -221,9 +221,9 @@
     },
     {
       "id": "q30",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "Hasta mañana означает «до завтра». Так прощаются, когда ожидают увидеться на следующий день.",
+      "verification": "pending"
     },
     {
       "id": "q31",
@@ -263,9 +263,9 @@
     },
     {
       "id": "q36",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "La tienda está abierta описывает состояние магазина. Desde las nueve указывает время открытия, а hasta las diez — конец этого интервала.",
+      "verification": "pending"
     },
     {
       "id": "q37",
@@ -354,8 +354,8 @@
     {
       "id": "q48",
       "decision": "fixed",
-      "note": "Исправлены или уточнены поля: correct_answer, explanation, translation_ru. Устранена смысловая, языковая или ключевая неоднозначность.",
-      "verification": "ok"
+      "note": "Hacia el río указывает направление движения. Из слов todavía está lejos понятно, что до реки ещё предстоит дойти.",
+      "verification": "pending"
     },
     {
       "id": "q49",
@@ -497,9 +497,9 @@
     },
     {
       "id": "q67",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "В первом предложении tres horas seguidas обозначает фактическую длительность занятия. Здесь подойдёт durante tres horas seguidas или просто tres horas seguidas.",
+      "verification": "pending"
     },
     {
       "id": "q68",
@@ -533,15 +533,15 @@
     },
     {
       "id": "q71",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "Hacia el parque сообщает направление движения. Слова por el parque описали бы путь по самому парку.",
+      "verification": "pending"
     },
     {
       "id": "q72",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "Por las mañanas указывает время суток. Desde el lunes hasta el viernes задаёт первый и последний дни периода.",
+      "verification": "pending"
     }
   ],
   "checks": [
@@ -549,7 +549,12 @@
       "command": "python3 scripts/grammar-review.py status; full chapter and verb artifact validators; focused Go bundle/sync tests",
       "result": "pass",
       "evidence": "Current source/context fingerprints and all 63,943 IDs matched; all 282 chapters and 363 verb artifacts validated; review, grammar bundle, repository, verb training and sync tests passed."
+    },
+    {
+      "command": "validate-chapter.sh; grammar-review.py inventory; go test ./internal/grammarbundle ./internal/grammartrainingpack; import_learning_content --course-code=es_ru (dry-run)",
+      "result": "pass",
+      "evidence": "Проверены все 72 ID и привязки главы. Изменены 11 заданий. Исходник, финал и встроенная копия совпадают. Проверены ключи и варианты ответов."
     }
   ],
-  "verification_note": "Пользователь независимо проверил весь оставшийся материал и явно подтвердил результат 2026-09-06; незакрытых замечаний не осталось."
+  "verification_note": "Для прежних формулировок сохраняются исторические решения. Одиннадцать изменений от 6 декабря ожидают независимой редакторской проверки."
 }
