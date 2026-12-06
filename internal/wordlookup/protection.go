@@ -3,9 +3,9 @@ package wordlookup
 import (
 	"encoding/json"
 	"regexp"
-
 	"slices"
 	"strings"
+
 	"tgbot-skeleton/internal/models"
 )
 
@@ -38,7 +38,7 @@ func ProtectedInText(course, text string, forms []string) []string {
 				if d == nil || len(span) < 2 || len(span) > 4 {
 					continue
 				}
-				if len(d.forms[phrase]) == 0 && !(strings.HasPrefix(course, "es") && len(d.spanishProgressive(phrase)) > 0) {
+				if len(d.forms[phrase]) == 0 && (!strings.HasPrefix(course, "es") || len(d.spanishProgressive(phrase)) == 0) {
 					continue
 				}
 				for i := range span {

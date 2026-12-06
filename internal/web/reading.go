@@ -1002,17 +1002,17 @@ func (r *Router) readReadingIndexFromBundleFS() (*readingIndex, error) {
 // generates a card or enrolls the learner when an example is rendered.
 func (r *Router) handleReadingProtectedForms(w http.ResponseWriter, req *http.Request) {
 	if req.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", 405)
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 	userID := getUserIDFromContext(req.Context())
 	if userID == 0 {
-		http.Error(w, "Unauthorized", 401)
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 	lemma := strings.TrimSpace(req.URL.Query().Get("lemma"))
 	if lemma == "" {
-		http.Error(w, "lemma required", 400)
+		http.Error(w, "lemma required", http.StatusBadRequest)
 		return
 	}
 	course := r.requestedCourseCodeForUser(req, userID)
@@ -1024,7 +1024,7 @@ func (r *Router) handleReadingProtectedForms(w http.ResponseWriter, req *http.Re
 	if len(forms) == 1 {
 		card, err := repository.NewWordRepository(r.db, r.logger).GetWordCardByLemmaForCourse(forms[0], course)
 		if err != nil {
-			http.Error(w, "Internal server error", 500)
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
 		if card != nil {
@@ -1036,20 +1036,20 @@ func (r *Router) handleReadingProtectedForms(w http.ResponseWriter, req *http.Re
 		UNION SELECT f.surface_form FROM verb_forms_dict f JOIN verb_lemmas v ON v.id=f.verb_lemma_id
 		WHERE v.lemma=LOWER(?) AND v.language=?`, forms[0], course, course, forms[0], repository.GrammarBundleIDForCourse(lang))
 	if err != nil {
-		http.Error(w, "Internal server error", 500)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var s string
 		if err := rows.Scan(&s); err != nil {
-			http.Error(w, "Internal server error", 500)
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
 		forms = append(forms, s)
 	}
 	if rows.Err() != nil {
-		http.Error(w, "Internal server error", 500)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
