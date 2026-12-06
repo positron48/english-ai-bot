@@ -611,6 +611,7 @@ func (r *Router) setupProtectedRoutes() {
 	r.mux.HandleFunc("/api/learning/reading/categories", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleLearningReadingCategories)))
 	r.mux.HandleFunc("/api/learning/reading/categories/", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleLearningReadingCategoryTexts)))
 	r.mux.HandleFunc("/api/learning/reading/texts/", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleLearningReadingTexts)))
+	r.mux.HandleFunc("/api/reading/protected-forms", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleReadingProtectedForms)))
 	r.mux.HandleFunc("/api/reading/word-lookup", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleReadingWordLookup)))
 
 	speakingAuth := func(h http.HandlerFunc) http.HandlerFunc {

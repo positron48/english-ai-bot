@@ -6,7 +6,7 @@ import type { VocabCardsAPIResponse } from '../types/vocab'
 
 const LOOKUP_GENERATING_DELAY_MS = 600
 
-const LOOKUP_CANDIDATE_RE = /^[\p{L}\p{M}'’-]+( [\p{L}\p{M}'’-]+)?$/u
+const LOOKUP_CANDIDATE_RE = /^[\p{L}\p{M}'’-]+( [\p{L}\p{M}'’-]+){0,3}$/u
 
 export function isWordLookupCandidate(text: string): boolean {
   return LOOKUP_CANDIDATE_RE.test(text.trim())

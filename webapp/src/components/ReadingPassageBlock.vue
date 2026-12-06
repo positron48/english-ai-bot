@@ -68,7 +68,7 @@
                     clickable: token.clickable,
                     'word-selected': selectedTokenKey === tokenKey(segment.segment_id, token.token_idx),
                   }"
-                  @click.stop="onTokenClick($event, token, segment)"
+                  @click.stop="onTokenClick(Number(tokenIndex), token, segment)"
                 >
                   {{ tokenText(segment.tokens || [], Number(tokenIndex)) }}
                 </span>
@@ -197,6 +197,7 @@
         <VocabWordCardsDetail
           v-else
           :lemma="modalLemma"
+          :course-code="props.journeyCourseCode || currentCourseCode"
           :preloaded="modalPreloaded"
           @close="closeWordModal"
         />
@@ -218,13 +219,14 @@
 </template>
 
 <script setup lang="ts">
+import { readingLookupURL } from '../utils/wordLookupText'
 import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { apiClient } from '../api/client'
 import { contentReportClient } from '../api/contentReportClient'
 import type { ReadingJourneyExercise } from '../api/dailyJourneyClient'
-import { getGrammarCourseCode, withCourseCode } from '../api/grammarClient'
+import { getGrammarCourseCode } from '../api/grammarClient'
 import { emitAppDataEvent } from '../api/cacheInvalidation'
 import { patchDailyRouteAfterReadingDone, patchProgressStatsAfterReadingDone } from '../api/appDataCachePatches'
 import { useCourse } from '../composables/useCourse'
@@ -276,6 +278,7 @@ const wordLookupLoading = ref(false)
 // backend is almost certainly generating a brand-new word card via AI rather than just fetching
 // an existing one, so we swap the generic "loading" message for one that explains the wait.
 const wordLookupGenerating = ref(false)
+let lookupSequence = 0
 let wordLookupGeneratingTimer: ReturnType<typeof setTimeout> | null = null
 const wordLookupError = ref('')
 const modalLemma = ref('')
@@ -575,9 +578,10 @@ onUnmounted(() => {
   if (wordLookupGeneratingTimer) clearTimeout(wordLookupGeneratingTimer)
 })
 
-const onTokenClick = async (_event: MouseEvent, token: any, segment: any) => {
-  if (!token?.clickable || !token?.lemma) return
+const onTokenClick = async (index: number, token: any, segment: any) => {
+  if (!token?.clickable || !token?.surface) return
 
+  const sequence = ++lookupSequence
   selectedTokenKey.value = tokenKey(segment.segment_id, token.token_idx)
 
   wordModalVisible.value = true
@@ -585,7 +589,7 @@ const onTokenClick = async (_event: MouseEvent, token: any, segment: any) => {
   wordLookupGenerating.value = false
   wordLookupError.value = ''
   modalPreloaded.value = null
-  modalLemma.value = token.lemma
+  modalLemma.value = token.surface
 
   if (wordLookupGeneratingTimer) clearTimeout(wordLookupGeneratingTimer)
   wordLookupGeneratingTimer = setTimeout(() => {
@@ -594,11 +598,13 @@ const onTokenClick = async (_event: MouseEvent, token: any, segment: any) => {
 
   try {
     const data: VocabCardsAPIResponse = await apiClient.request(
-      withCourseCode(`/api/reading/word-lookup?lemma=${encodeURIComponent(token.lemma)}`, (props.journeyCourseCode || currentCourseCode.value)),
+      readingLookupURL(segment.tokens, index, props.journeyCourseCode || currentCourseCode.value, segment.text),
     )
-    modalLemma.value = data.lemma || token.lemma
+    if (sequence !== lookupSequence) return
+    modalLemma.value = data.lemma || token.surface
     modalPreloaded.value = data
   } catch (error: any) {
+    if (sequence !== lookupSequence) return
     console.error('Word lookup failed', error)
     modalPreloaded.value = null
     const status = typeof error?.status === 'number' ? error.status : 0
@@ -612,12 +618,12 @@ const onTokenClick = async (_event: MouseEvent, token: any, segment: any) => {
       wordLookupError.value = t('reading.wordLookupFailed')
     }
   } finally {
-    if (wordLookupGeneratingTimer) {
-      clearTimeout(wordLookupGeneratingTimer)
+    if (sequence === lookupSequence) {
+      if (wordLookupGeneratingTimer) clearTimeout(wordLookupGeneratingTimer)
       wordLookupGeneratingTimer = null
+      wordLookupLoading.value = false
+      wordLookupGenerating.value = false
     }
-    wordLookupLoading.value = false
-    wordLookupGenerating.value = false
   }
 }
 

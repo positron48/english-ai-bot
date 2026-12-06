@@ -801,6 +801,9 @@
     }
   },
   "vocab": {
+    "personSingular": "Persona {n}, singular",
+    "personPlural": "Persona {n}, plural",
+    "baseForm": "Forma base",
     "chooseSet": "Elegir un conjunto de palabras",
     "noWordsWithStatus": "Todavía no hay palabras con este estado.",
     "resetFilter": "Quitar filtro",

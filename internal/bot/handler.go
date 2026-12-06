@@ -13,6 +13,7 @@ import (
 	"tgbot-skeleton/internal/repository"
 	"tgbot-skeleton/internal/service"
 	"tgbot-skeleton/internal/utils"
+	"tgbot-skeleton/internal/wordlookup"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 	"go.uber.org/zap"
@@ -397,7 +398,7 @@ func (h *Handler) handleMessage(ctx context.Context, message *tgbotapi.Message) 
 	var err error
 
 	// Check if it's a single word - use word service (DB + AI)
-	if wordService.IsSingleWord(text) {
+	if wordService.IsSingleWord(text) || wordlookup.IsCompound(courseCode, text) {
 		h.logger.Debug("detected single word request",
 			zap.String("word", text),
 			zap.String("course_code", courseCode),

@@ -14,6 +14,7 @@ import (
 	"tgbot-skeleton/internal/learning"
 	"tgbot-skeleton/internal/models"
 	"tgbot-skeleton/internal/repository"
+	"tgbot-skeleton/internal/wordlookup"
 
 	"go.uber.org/zap"
 )
@@ -381,7 +382,7 @@ func (r *Router) handleChat(w http.ResponseWriter, req *http.Request) {
 
 	// Check if it's a single word - use word service (DB + AI, saves to DB)
 	// BUT: if single word contains Cyrillic, send to AI directly (don't save to DB)
-	if wordService.IsSingleWord(message) {
+	if wordService.IsSingleWord(message) || wordlookup.IsCompound(courseCode, message) {
 		// Check if word contains Cyrillic characters
 		containsCyrillic := false
 		for _, r := range message {

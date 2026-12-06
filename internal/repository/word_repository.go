@@ -519,7 +519,7 @@ func (r *WordRepository) UpsertWordCardLemma(card *models.WordCard) (int64, erro
 
 // GetWordFormMapping retrieves word_card_id for a given word form
 func (r *WordRepository) GetWordFormMapping(form string) (*models.WordForm, error) {
-	query := `SELECT form, word_card_id FROM word_forms WHERE LOWER(form) = LOWER(?)`
+	query := `SELECT MIN(form), MIN(word_card_id) FROM word_forms WHERE LOWER(form) = LOWER(?) HAVING COUNT(DISTINCT word_card_id)=1`
 
 	var wf models.WordForm
 	err := r.db.QueryRow(query, form).Scan(&wf.Form, &wf.WordCardID)
@@ -542,12 +542,12 @@ func (r *WordRepository) GetWordFormMappingForCourse(form, courseCode string) (*
 	if courseCode == "" {
 		return r.GetWordFormMapping(form)
 	}
-	query := `SELECT wf.form, wf.word_card_id
+	query := `SELECT MIN(wf.form), MIN(wf.word_card_id)
 			  FROM word_forms wf
 			  JOIN word_cards wc ON wc.id = wf.word_card_id
 			  WHERE LOWER(wf.form) = LOWER(?)
 			    AND LOWER(COALESCE(wc.course_code, '')) = LOWER(?)
-			  LIMIT 1`
+			  HAVING COUNT(DISTINCT wf.word_card_id)=1`
 
 	var wf models.WordForm
 	err := r.db.QueryRow(query, form, courseCode).Scan(&wf.Form, &wf.WordCardID)
@@ -561,12 +561,11 @@ func (r *WordRepository) GetWordFormMappingForCourse(form, courseCode string) (*
 	return &wf, nil
 }
 
-// UpsertWordFormMapping creates or updates a mapping from word form to lemma
+// UpsertWordFormMapping records an alias without overwriting homographs in either course.
 func (r *WordRepository) UpsertWordFormMapping(form string, wordCardID int64) error {
 	query := `INSERT INTO word_forms (form, word_card_id) 
 			  VALUES (?, ?)
-			  ON CONFLICT(form) DO UPDATE SET 
-			  	word_card_id = excluded.word_card_id`
+			  ON CONFLICT DO NOTHING`
 
 	_, err := r.db.Exec(query, strings.ToLower(form), wordCardID)
 	if err != nil {

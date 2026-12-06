@@ -10,6 +10,7 @@ import (
 	"tgbot-skeleton/internal/config"
 	"tgbot-skeleton/internal/models"
 	"tgbot-skeleton/internal/repository"
+	"tgbot-skeleton/internal/wordlookup"
 
 	"go.uber.org/zap"
 )
@@ -292,7 +293,7 @@ func (s *WordSetService) EnsureWordCardExists(ctx context.Context, word string) 
 	}
 
 	// Create word form mapping if needed
-	if normalizedWord != strings.ToLower(wordCard.Word) {
+	if normalizedWord != strings.ToLower(wordCard.Word) && wordlookup.AllowAlias(s.courseCode, normalizedWord, wordCard.Word) {
 		if err := s.wordRepo.UpsertWordFormMapping(normalizedWord, wordCard.ID); err != nil {
 			s.logger.Warn("failed to create word form mapping", zap.Error(err))
 		}

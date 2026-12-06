@@ -1307,22 +1307,16 @@ func TestGetWordDefinition_UpsertVerbFormMapping_Fails(t *testing.T) {
 	}
 
 	wordRepo := repository.NewWordRepository(conn, logger)
-	// AI returns a verb with forms - this will trigger multiple UpsertWordFormMapping calls
-	aiResponse := `{"lemma":"jump","pos":"verb","definition_ru":"прыгать","verb_forms":{"v1":"jump","v2":"jumped","v3":"jumped","gerund":"jumping","third_person":"jumps"}}`
+	// Use a verb outside the bundled inflection dictionary to exercise AI persistence.
+	aiResponse := `{"lemma":"scull","pos":"verb","definition_ru":"грести","verb_forms":{"v1":"scull","v2":"sculled","v3":"sculled","gerund":"sculling","third_person":"sculls"}}`
 	aiService := newAIServiceWithResponse(t, logger, aiResponse)
 	svc := NewWordService(wordRepo, nil, nil, aiService, config.DefaultLearningConfig(), logger)
-
-	// "jumping" normalizes to "jumping", lemma is "jump"
-	// UpsertWordCardLemma succeeds
-	// UpsertWordFormMapping("jumping", id): nextval=1, succeeds
-	// UpsertWordFormMapping("jump", id): nextval=2, succeeds
-	// UpsertWordFormMapping("jump", id) [v1]: nextval=3, FAILS → warn (line 352)
-	resp, err := svc.GetWordDefinition(context.Background(), 1, "jumping")
+	resp, err := svc.GetWordDefinition(context.Background(), 1, "sculling")
 	if err != nil {
-		t.Fatalf("GetWordDefinition should not return error (UpsertWordFormMapping failure is warn): %v", err)
+		t.Fatalf("form alias failure must not discard the dictionary card: %v", err)
 	}
-	if !strings.Contains(resp, "прыгать") {
-		t.Errorf("expected definition in response, got %q", resp)
+	if !strings.Contains(resp, "грести") {
+		t.Errorf("expected generated definition, got %q", resp)
 	}
 }
 

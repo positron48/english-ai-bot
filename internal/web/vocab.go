@@ -11,6 +11,7 @@ import (
 
 	"tgbot-skeleton/internal/models"
 	"tgbot-skeleton/internal/repository"
+	"tgbot-skeleton/internal/wordlookup"
 
 	"go.uber.org/zap"
 )
@@ -658,7 +659,7 @@ func (r *Router) handleVocabWordCards(w http.ResponseWriter, req *http.Request, 
 		return
 	}
 
-	r.handleVocabWordCardsByID(w, req, userID, wordCardID, lemma)
+	r.handleVocabWordCardsByID(w, req, userID, wordCardID, lemma, nil)
 }
 
 // resolveWordCardIDForUser finds word_cards.id for lemma within the request/user course scope.
@@ -677,7 +678,7 @@ func (r *Router) resolveWordCardIDForUser(req *http.Request, userID int64, lemma
 // callers (e.g. reading word-lookup) that already did the lemma/course_code resolution
 // themselves — skips redoing that resolution (course-code lookup + word_cards query) a second
 // time in the same request.
-func (r *Router) handleVocabWordCardsByID(w http.ResponseWriter, req *http.Request, userID, wordCardID int64, lemma string) {
+func (r *Router) handleVocabWordCardsByID(w http.ResponseWriter, req *http.Request, userID, wordCardID int64, lemma string, form *wordlookup.Form) {
 	query := `SELECT
 		tc.word_ru,
 		tc.meaning_en,
@@ -739,6 +740,19 @@ func (r *Router) handleVocabWordCardsByID(w http.ResponseWriter, req *http.Reque
 	}
 
 	if len(cards) == 0 {
+		if err := rows.Err(); err != nil {
+			http.Error(w, "Internal server error", 500)
+			return
+		}
+		if form != nil && len(form.Readings) > 0 {
+			var gloss string
+			if err := r.db.QueryRowContext(req.Context(), `SELECT COALESCE(definition_ru,'') FROM word_cards WHERE id=?`, wordCardID).Scan(&gloss); err != nil {
+				http.Error(w, "Internal server error", 500)
+				return
+			}
+			writeLocalForm(w, lemma, form, gloss)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -778,7 +792,19 @@ func (r *Router) handleVocabWordCardsByID(w http.ResponseWriter, req *http.Reque
 	if verbFormsJSON.Valid {
 		wc.VerbFormsJSON = &verbFormsJSON.String
 	}
-	morph := buildCompactMorphFromWordCard(r.config.Learning.TargetLang, &wc, wc.POS)
+	course := req.URL.Query().Get("course_code")
+	if course == "" && form != nil {
+		course = r.requestedCourseCodeForUser(req, userID)
+	}
+	lang := r.config.Learning.TargetLang
+	if course != "" {
+		lang = repository.GrammarBundleIDForCourse(course)
+	}
+	wc.Word = lemma
+	morph := buildCompactMorphFromWordCard(lang, &wc, wc.POS)
+	if form != nil && len(form.Readings) == 0 {
+		form = wordlookup.DescribeAlias(lang, form.Surface, lemma, wc.POS, wc.VerbFormsJSON)
+	}
 
 	var hasUserCards bool
 	err = r.db.QueryRow(`SELECT COUNT(*) > 0 FROM user_cards uc JOIN training_cards tc ON uc.training_card_id = tc.id WHERE uc.user_id = ? AND tc.word_card_id = ?`, userID, wordCardID).Scan(&hasUserCards)
@@ -850,6 +876,10 @@ func (r *Router) handleVocabWordCardsByID(w http.ResponseWriter, req *http.Reque
 		"mastering_score": masteringScore,
 	}
 
+	if form != nil {
+		response["form"] = form
+	}
+
 	// Add verb forms if present
 	if verbForms != nil {
 		response["verb_forms"] = verbForms
@@ -871,4 +901,11 @@ func (r *Router) handleVocabWordCardsByID(w http.ResponseWriter, req *http.Reque
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(response)
+}
+
+// A locally recognized inflection can be read before a vocabulary/training
+// record exists. Do not schedule generation or expose actions on a missing ID.
+func writeLocalForm(w http.ResponseWriter, lemma string, form *wordlookup.Form, gloss string) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"lemma": lemma, "form": form, "form_only": true, "lemma_gloss": gloss, "word_card_id": 0, "cards": []VocabCardDetail{}})
 }

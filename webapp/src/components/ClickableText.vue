@@ -2,7 +2,7 @@
   <span class="ct" :class="{ 'ct--subtle-underline': subtleUnderline }">
     <template v-for="(tk, i) in tokens" :key="i">
       <span
-        v-if="tk.word"
+        v-if="tk.word && clickable(i)"
         class="ct-word"
         :class="{ 'ct-word--selected': selectedIdx === i }"
         @click.stop="onWordClick(tk.text, i)"
@@ -25,6 +25,7 @@
         <VocabWordCardsDetail
           v-else
           :lemma="modalLemma"
+          :course-code="props.courseCode"
           :preloaded="modalPreloaded"
           @close="closeModal"
         />
@@ -37,71 +38,35 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { apiClient } from '../api/client'
-import { withCourseCode } from '../api/grammarClient'
 import LgLumiCardLoading from './linglow/LgLumiCardLoading.vue'
 import VocabWordCardsDetail, { type VocabCardsAPIResponse } from './VocabWordCardsDetail.vue'
 
-// Renders a plain sentence with every word clickable: a click resolves the word through
-// /api/reading/word-lookup (which lemmatizes surface forms and adds the word to training,
-// same behaviour as clicking a word in a reading text) and opens the dictionary card modal.
-// `exclude` is the word being trained: opening its own card would spoil the answer, so the
-// occurrence closest to it (exact match first, then Levenshtein distance to catch inflected
-// forms) is rendered as plain text.
+import { fetchProtectedForms, lookupURL, protectedIndices, textParts } from '../utils/wordLookupText'
+
 const props = defineProps<{ text: string; exclude?: string; subtleUnderline?: boolean; modalZIndex?: number; courseCode?: string }>()
 
 const { t } = useI18n()
 
-const levenshtein = (a: string, b: string): number => {
-  if (a === b) return 0
-  const m = a.length
-  const n = b.length
-  if (m === 0 || n === 0) return m + n
-  let prev = Array.from({ length: n + 1 }, (_, j) => j)
-  for (let i = 1; i <= m; i++) {
-    const cur = [i]
-    for (let j = 1; j <= n; j++) {
-      cur[j] = Math.min(
-        prev[j] + 1,
-        cur[j - 1] + 1,
-        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
-      )
-    }
-    prev = cur
-  }
-  return prev[n]
-}
+const tokens = computed(() => textParts(props.text || ''))
+const protectedForms = ref<string[] | null>(null)
+const protectedWords = computed(() => protectedIndices(tokens.value, protectedForms.value ?? []))
 
-const tokens = computed(() => {
-  const parts = (props.text || '').split(/([\p{L}\p{M}'’-]+)/u)
-  const list = parts
-    .filter((p) => p !== '')
-    .map((p) => ({ text: p, word: /[\p{L}]{2,}/u.test(p) }))
-
-  // Multi-word targets ("to go", "echar de menos"): match tokens against each target word.
-  const targetWords = (props.exclude || '')
-    .toLowerCase()
-    .split(/[^\p{L}\p{M}'’-]+/u)
-    .filter((w) => /[\p{L}]{2,}/u.test(w))
-  if (targetWords.length > 0) {
-    const exact = list.filter((tk) => tk.word && targetWords.includes(tk.text.toLowerCase()))
-    if (exact.length > 0) {
-      for (const tk of exact) tk.word = false
-    } else {
-      let best = -1
-      let bestDist = Infinity
-      list.forEach((tk, i) => {
-        if (!tk.word) return
-        const d = Math.min(...targetWords.map((w) => levenshtein(tk.text.toLowerCase(), w)))
-        if (d < bestDist) {
-          bestDist = d
-          best = i
-        }
-      })
-      if (best >= 0) list[best].word = false
-    }
+watch(() => [props.exclude, props.text, props.courseCode] as const, async ([exclude, text, course], _, onCleanup) => {
+  protectedForms.value = null
+  if (!exclude) return
+  let active = true
+  onCleanup(() => { active = false })
+  try {
+    const forms = await fetchProtectedForms(exclude, text, course)
+    if (active && Array.isArray(forms)) protectedForms.value = [exclude, ...forms]
+  } catch {
+    // Keep an exercise hint plain while its answer cannot be protected.
   }
-  return list
-})
+}, { immediate: true, flush: 'sync' })
+
+const clickable = (index: number) =>
+  (!props.exclude || (protectedForms.value !== null && !protectedWords.value.has(index))) &&
+  /[\p{L}].*[\p{L}]/u.test(tokens.value[index].text)
 
 const selectedIdx = ref(-1)
 const modalVisible = ref(false)
@@ -110,6 +75,7 @@ const modalPreloaded = ref<VocabCardsAPIResponse | null>(null)
 const lookupLoading = ref(false)
 const lookupGenerating = ref(false)
 const lookupError = ref('')
+let lookupSequence = 0
 let generatingTimer: ReturnType<typeof setTimeout> | null = null
 
 const closeModal = () => {
@@ -130,6 +96,7 @@ onUnmounted(() => {
 })
 
 const onWordClick = async (word: string, idx: number) => {
+  const sequence = ++lookupSequence
   selectedIdx.value = idx
   modalVisible.value = true
   lookupLoading.value = true
@@ -143,11 +110,13 @@ const onWordClick = async (word: string, idx: number) => {
 
   try {
     const data: VocabCardsAPIResponse = await apiClient.request(
-      props.courseCode ? `/api/reading/word-lookup?lemma=${encodeURIComponent(word)}&course_code=${encodeURIComponent(props.courseCode)}` : withCourseCode(`/api/reading/word-lookup?lemma=${encodeURIComponent(word)}`),
+      lookupURL(tokens.value, idx, props.courseCode),
     )
+    if (sequence !== lookupSequence) return
     modalLemma.value = data.lemma || word
     modalPreloaded.value = data
   } catch (error: any) {
+    if (sequence !== lookupSequence) return
     console.error('Word lookup failed', error)
     modalPreloaded.value = null
     const status = typeof error?.status === 'number' ? error.status : 0
@@ -161,12 +130,12 @@ const onWordClick = async (word: string, idx: number) => {
       lookupError.value = t('reading.wordLookupFailed')
     }
   } finally {
-    if (generatingTimer) {
-      clearTimeout(generatingTimer)
+    if (sequence === lookupSequence) {
+      if (generatingTimer) clearTimeout(generatingTimer)
       generatingTimer = null
+      lookupLoading.value = false
+      lookupGenerating.value = false
     }
-    lookupLoading.value = false
-    lookupGenerating.value = false
   }
 }
 </script>

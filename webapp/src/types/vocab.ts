@@ -20,7 +20,18 @@ export interface MorphInfo {
   verb_forms?: Record<string, unknown>
 }
 
+export interface LookupForm {
+  surface: string
+  readings?: { kind?: string; mood?: string; tense?: string; person?: string; number?: string }[]
+  lemma_gloss?: string
+  translation_ru?: string
+  example?: { text: string; ru: string }
+}
+
 export interface VocabCardsAPIResponse {
+  form?: LookupForm
+  form_only?: boolean
+  lemma_gloss?: string
   lemma: string
   word_card_id: number
   cards: CardDetail[]

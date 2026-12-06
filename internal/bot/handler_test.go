@@ -106,7 +106,9 @@ func newAIServiceWithError(t *testing.T, logger *zap.Logger) *ai.Service {
 	return aiService
 }
 
-func newTestBot(client interface{ Do(*http.Request) (*http.Response, error) }) *tgbotapi.BotAPI {
+func newTestBot(client interface {
+	Do(*http.Request) (*http.Response, error)
+}) *tgbotapi.BotAPI {
 	bot := &tgbotapi.BotAPI{Token: "test", Client: client, Buffer: 1}
 	bot.SetAPIEndpoint("http://example.com/bot%s/%s")
 	return bot
@@ -243,7 +245,7 @@ func (s *stubUserRepo) GetOrCreateUser(telegramID int64) (*models.User, error) {
 	return &models.User{ID: 1, TelegramID: telegramID}, nil
 }
 
-func (s *stubUserRepo) UpdateUsername(int64, string) error { return nil }
+func (s *stubUserRepo) UpdateUsername(int64, string) error     { return nil }
 func (s *stubUserRepo) UpdateUserSettings(int64, string) error { return nil }
 
 func callbackQuery(data string, userID int64) *tgbotapi.CallbackQuery {
@@ -597,6 +599,20 @@ func TestHandleMessage_SingleWordLookup_UsesSelectedCourse(t *testing.T) {
 	}
 	if !strings.Contains(got, "что-то") {
 		t.Fatalf("expected Spanish definition, got %q", got)
+	}
+
+	// The English-default service must also route complete Spanish conjugations locally.
+	gloss := "быть"
+	if _, err := wordRepo.UpsertWordCardLemma(&models.WordCard{Word: "ser", CourseCode: "es_ru", DefinitionRU: &gloss}); err != nil {
+		t.Fatal(err)
+	}
+	msg.Text = "ha sido"
+	h.handleMessage(context.Background(), msg)
+	got = lastText(client)
+	for _, part := range []string{"ha sido", "ser", "pretérito perfecto", "был / была / было", "3-е лицо"} {
+		if !strings.Contains(got, part) {
+			t.Fatalf("missing %q in Telegram card %q", part, got)
+		}
 	}
 }
 

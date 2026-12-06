@@ -3,8 +3,8 @@
     <div class="modal-header">
       <div class="word-header-info">
         <div class="word-title-row">
-          <h3>{{ selectedWordDisplay }}</h3>
-          <div v-if="selectedTranscription" class="transcription-with-audio">
+          <h3>{{ lookupForm?.surface || selectedWordDisplay }}</h3>
+          <div v-if="!lookupForm && selectedTranscription" class="transcription-with-audio">
             <div class="transcription">{{ selectedTranscription }}</div>
             <button
               v-if="selectedPronunciationURL"
@@ -17,6 +17,14 @@
             >
               <Icon name="play" />
             </button>
+          </div>
+        </div>
+        <div v-if="lookupForm" class="lookup-form">
+          <div>{{ t('vocab.baseForm') }} · {{ selectedWordDisplay }}<span v-if="formLemmaGloss"> — {{ formLemmaGloss }}</span></div>
+          <strong v-if="lookupForm.translation_ru">{{ lookupForm.translation_ru }}</strong>
+          <div v-for="line in formReadings" :key="line">{{ line }}</div>
+          <div v-if="lookupForm.example" class="example">
+            {{ lookupForm.example.text }}<br>{{ lookupForm.example.ru }}
           </div>
         </div>
         <div class="word-summary">
@@ -32,7 +40,7 @@
     </div>
 
     <LgLumiCardLoading v-if="cardsLoading" scene="search" :message="t('vocab.loadingCards')" />
-    <div v-else-if="cards.length === 0" class="no-cards">{{ t('vocab.noCardsFound') }}</div>
+    <div v-else-if="cards.length === 0 && !formOnly" class="no-cards">{{ t('vocab.noCardsFound') }}</div>
     <div v-else>
       <div class="cards-list-simple">
         <div v-for="senseGroup in groupedCards" :key="senseGroup.sense_index" class="sense-group-simple">
@@ -103,7 +111,7 @@
       </div>
     </div>
 
-    <div class="modal-footer">
+    <div v-if="!formOnly" class="modal-footer">
       <div class="footer-actions">
         <button v-if="hasUserCards" type="button" class="btn btn-primary" :disabled="processingAction" @click="markKnown">
           {{ t('vocab.moveToKnown') }}
@@ -137,6 +145,7 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { apiClient } from '../api/client'
 import { withCourseCode } from '../api/grammarClient'
+import type { LookupForm } from '../types/vocab'
 import { spanishVerbSubjectPronoun } from '../utils/spanishVerbPronouns'
 import { showAlert } from '../composables/useDialog'
 import { useAudio } from '../composables/useAudio'
@@ -182,6 +191,9 @@ export interface VerbFormRow {
 }
 
 export interface VocabCardsAPIResponse {
+  form?: LookupForm
+  form_only?: boolean
+  lemma_gloss?: string
   lemma: string
   word_card_id: number
   cards: CardDetail[]
@@ -212,6 +224,7 @@ interface SenseGroup {
 
 const props = defineProps<{
   lemma: string
+  courseCode?: string
   /** From vocabulary list (mastering dot). Omit in reading. */
   listMasteringScore?: number | null
   /** When set (e.g. from `/api/reading/word-lookup`), skip duplicate `/api/vocab/.../cards` fetch. */
@@ -243,6 +256,17 @@ const payloadMasteringScore = ref<number | null>(null)
 const processingAction = ref(false)
 
 const selectedWordDisplay = ref('')
+const lookupForm = ref<LookupForm>()
+const formOnly = ref(false)
+const formLemmaGloss = ref('')
+const formReadings = computed(() => (lookupForm.value?.readings ?? []).map(reading => {
+  const labels = [reading.kind, reading.mood, reading.tense]
+  if (reading.person) {
+    const numberLabel = reading.number === 'plural' ? 'vocab.personPlural' : 'vocab.personSingular'
+    labels.push(t(numberLabel, { n: reading.person }), spanishVerbSubjectPronoun(reading.person, reading.number || ''))
+  }
+  return labels.filter(Boolean).join(' · ')
+}))
 const selectedTranscription = ref('')
 const selectedPronunciationWord = ref('')
 const selectedPronunciationURL = ref<string | null>(null)
@@ -259,6 +283,9 @@ const isVerbLikePOS = computed(() => {
 let loadGen = 0
 
 function applyPayload(data: VocabCardsAPIResponse) {
+  lookupForm.value = data.form
+  formOnly.value = !!data.form_only
+  formLemmaGloss.value = data.lemma_gloss || data.form?.lemma_gloss || ''
   cards.value = data.cards || []
   verbForms.value = (data.verb_forms as Record<string, unknown>) || null
   wordPOS.value = data.pos || null
@@ -291,7 +318,7 @@ async function loadCards() {
       applyPayload(pre)
     } else {
       const data: VocabCardsAPIResponse = await apiClient.request(
-        withCourseCode(`/api/vocab/${encodeURIComponent(lemma)}/cards`),
+        withCourseCode(`/api/vocab/${encodeURIComponent(lemma)}/cards`, props.courseCode),
       )
       if (gen !== loadGen || props.lemma !== lemma) return
       applyPayload(data)
@@ -299,7 +326,7 @@ async function loadCards() {
 
     if (gen !== loadGen || props.lemma !== lemma) return
 
-    if (isVerbLikePOS.value && selectedWordCardID.value) {
+    if (!lookupForm.value && isVerbLikePOS.value && selectedWordCardID.value) {
       try {
         const formsResp: { forms?: VerbFormRow[] } = await apiClient.request(`/api/vocab/${selectedWordCardID.value}/verb-forms`)
         if (gen === loadGen) fullVerbForms.value = formsResp.forms || []
@@ -310,7 +337,7 @@ async function loadCards() {
 
     selectedWordDisplay.value = cleanLemma(lemma)
     selectedPronunciationWord.value = lemma
-    if (cards.value.length > 0) {
+    if (!lookupForm.value && cards.value.length > 0) {
       selectedTranscription.value = cards.value[0].transcription || ''
       if (selectedTranscription.value) {
         const url = await getWordPronunciationURL(selectedPronunciationWord.value)
@@ -406,7 +433,7 @@ const markKnown = async () => {
   processingAction.value = true
   try {
     const formData = new FormData()
-    await apiClient.requestFormData(withCourseCode(`/api/vocab/${encodeURIComponent(props.lemma)}/mark_known`), formData)
+    await apiClient.requestFormData(withCourseCode(`/api/vocab/${encodeURIComponent(props.lemma)}/mark_known`, props.courseCode), formData)
     emit('close')
     emit('vocabChanged')
   } catch (error) {
@@ -422,7 +449,7 @@ const moveToTraining = async () => {
   processingAction.value = true
   try {
     const formData = new FormData()
-    await apiClient.requestFormData(withCourseCode(`/api/vocab/${encodeURIComponent(props.lemma)}/move_to_training`), formData)
+    await apiClient.requestFormData(withCourseCode(`/api/vocab/${encodeURIComponent(props.lemma)}/move_to_training`, props.courseCode), formData)
     emit('close')
     emit('vocabChanged')
   } catch (error) {
@@ -442,7 +469,7 @@ const deleteWord = async () => {
   if (!props.lemma) return
   try {
     const formData = new FormData()
-    await apiClient.requestFormData(withCourseCode(`/api/vocab/${encodeURIComponent(props.lemma)}/delete`), formData)
+    await apiClient.requestFormData(withCourseCode(`/api/vocab/${encodeURIComponent(props.lemma)}/delete`, props.courseCode), formData)
     showDeleteConfirm.value = false
     emit('close')
     emit('vocabChanged')
@@ -455,6 +482,8 @@ const deleteWord = async () => {
 </script>
 
 <style scoped>
+.lookup-form { display: grid; gap: 4px; margin-bottom: 8px; }
+
 .vocab-detail-root {
   color: var(--text-primary);
 }

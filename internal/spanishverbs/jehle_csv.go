@@ -18,8 +18,10 @@ type JehleForm struct {
 
 // JehleLemma groups all parsed forms for one Spanish infinitive.
 type JehleLemma struct {
-	Lemma string
-	Forms []JehleForm
+	Lemma      string
+	Forms      []JehleForm
+	Gerund     string
+	Participle string
 }
 
 // ParseJehleVerbDatabaseCSV reads Fred Jehle / Ghidinelli `jehle_verb_database.csv`
@@ -49,7 +51,8 @@ func ParseJehleVerbDatabaseCSV(r io.Reader) ([]JehleLemma, error) {
 	}
 
 	type acc struct {
-		forms []JehleForm
+		forms              []JehleForm
+		gerund, participle string
 	}
 	byLemma := map[string]*acc{}
 
@@ -62,8 +65,8 @@ func ParseJehleVerbDatabaseCSV(r io.Reader) ([]JehleLemma, error) {
 			return nil, fmt.Errorf("read csv row: %w", err)
 		}
 		get := func(col string) string {
-			i := idx[col]
-			if i < 0 || i >= len(rec) {
+			i, ok := idx[col]
+			if !ok || i < 0 || i >= len(rec) {
 				return ""
 			}
 			return strings.TrimSpace(rec[i])
@@ -79,7 +82,7 @@ func ParseJehleVerbDatabaseCSV(r io.Reader) ([]JehleLemma, error) {
 		}
 		a := byLemma[lemma]
 		if a == nil {
-			a = &acc{}
+			a = &acc{gerund: get("gerund"), participle: get("pastparticiple")}
 			byLemma[lemma] = a
 		}
 		slots := []struct {
@@ -114,7 +117,7 @@ func ParseJehleVerbDatabaseCSV(r io.Reader) ([]JehleLemma, error) {
 		if len(a.forms) == 0 {
 			continue
 		}
-		out = append(out, JehleLemma{Lemma: lemma, Forms: a.forms})
+		out = append(out, JehleLemma{Lemma: lemma, Forms: a.forms, Gerund: a.gerund, Participle: a.participle})
 	}
 	return out, nil
 }

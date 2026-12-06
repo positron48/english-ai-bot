@@ -20,7 +20,7 @@ describe('grammar example dictionary lookup', () => {
     expect(wrapper.find('.grammar-theory-example-translation').exists()).toBe(false)
     await wrapper.get('.ct-word').trigger('click')
     await flushPromises()
-    expect(apiClient.request).toHaveBeenCalledWith('/api/reading/word-lookup?lemma=Vivo&course_code=es_ru')
+    expect(apiClient.request).toHaveBeenCalledWith('/api/reading/word-lookup?lemma=Vivo&after=en+Madrid&course_code=es_ru')
     expect(document.querySelector('.ct-modal-panel')).not.toBeNull()
     expect((document.querySelector('.ct-modal-overlay') as HTMLElement).style.zIndex).toBe('2100')
     await wrapper.get('.grammar-theory-show-translation-btn').trigger('click')

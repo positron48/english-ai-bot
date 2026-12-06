@@ -17,6 +17,7 @@ import (
 	"tgbot-skeleton/internal/readingbundle"
 	"tgbot-skeleton/internal/readingsync"
 	"tgbot-skeleton/internal/repository"
+	"tgbot-skeleton/internal/wordlookup"
 
 	"go.uber.org/zap"
 )
@@ -462,13 +463,38 @@ func (r *Router) handleReadingWordLookup(w http.ResponseWriter, req *http.Reques
 		}
 	}
 
+	// Preserve the authored lemma as a fallback for older pre-tokenised passages.
+	q := req.URL.Query()
+	surface := strings.TrimSpace(q.Get("surface"))
+	if surface == "" {
+		surface = lemma
+	}
+	local := wordlookup.Match{}
+	lang := courseCode
+	if lang == "" {
+		lang = r.defaultCourseCode()
+	}
+	if !readingInputContainsCyrillic(lemma) {
+		local = wordlookup.Resolve(lang, surface, q.Get("before"), q.Get("after"), lemma)
+		if local.Lemma != "" {
+			lookupLemma = local.Lemma
+		}
+	}
+	findCard := r.findReadingWordCardByInput
+	if local.Lemma != "" {
+		findCard = r.findReadingExactCard
+	}
 	if !found {
-		canonicalLemma, wordCardID, found, err = r.findReadingWordCardByInput(lookupLemma, courseCode)
+		canonicalLemma, wordCardID, found, err = findCard(lookupLemma, courseCode)
 		if err != nil {
 			r.logger.Error("reading word lookup: failed to resolve word card", zap.String("lemma", lemma), zap.Error(err))
 			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
+	}
+	if !found && local.Form != nil {
+		writeLocalForm(w, local.Lemma, local.Form, "")
+		return
 	}
 	if !found {
 		if ws := r.getReadingWordService(); ws != nil && (ws.IsSingleWord(lookupLemma) || readingInputContainsCyrillic(lemma)) {
@@ -477,7 +503,7 @@ func (r *Router) handleReadingWordLookup(w http.ResponseWriter, req *http.Reques
 			if _, err := ws.GetWordDefinitionForCourse(req.Context(), userID, lookupLemma, courseCode); err != nil {
 				r.logger.Warn("reading word lookup: word service fallback failed", zap.String("lemma", lookupLemma), zap.Error(err))
 			}
-			canonicalLemma, wordCardID, found, err = r.findReadingWordCardByInput(lookupLemma, courseCode)
+			canonicalLemma, wordCardID, found, err = findCard(lookupLemma, courseCode)
 			if err != nil {
 				r.logger.Error("reading word lookup: failed to resolve word card after fallback", zap.String("lemma", lemma), zap.Error(err))
 				http.Error(w, "Internal server error", http.StatusInternalServerError)
@@ -496,12 +522,17 @@ func (r *Router) handleReadingWordLookup(w http.ResponseWriter, req *http.Reques
 		r.logger.Warn("reading word lookup: failed to check known status", zap.Int64("user_id", userID), zap.Int64("word_card_id", wordCardID), zap.Error(err))
 	}
 	if !isKnown {
-		wordSetService := r.getWordSetService()
+		wordSetService := r.getWordSetServiceForCourse(courseCode)
 		nativeHint := ""
 		if readingInputContainsCyrillic(lemma) {
 			nativeHint = strings.TrimSpace(lemma)
 		}
-		if err := wordSetService.EnsureCardsForWordWithNativeHint(req.Context(), userID, wordCardID, nativeHint); err != nil {
+		if local.Form != nil {
+			err = wordSetService.EnsureUserCardsForWord(userID, wordCardID)
+		} else {
+			err = wordSetService.EnsureCardsForWordWithNativeHint(req.Context(), userID, wordCardID, nativeHint)
+		}
+		if err != nil {
 			r.logger.Error("reading word lookup: failed to ensure cards", zap.Int64("user_id", userID), zap.Int64("word_card_id", wordCardID), zap.Error(err))
 			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
@@ -510,7 +541,11 @@ func (r *Router) handleReadingWordLookup(w http.ResponseWriter, req *http.Reques
 		r.BumpUserCache(userID)
 	}
 
-	r.handleVocabWordCardsByID(w, req, userID, wordCardID, canonicalLemma)
+	form := local.Form
+	if form == nil && !readingInputContainsCyrillic(surface) && !strings.EqualFold(surface, canonicalLemma) {
+		form = &wordlookup.Form{Surface: surface}
+	}
+	r.handleVocabWordCardsByID(w, req, userID, wordCardID, canonicalLemma, form)
 }
 
 type readingWordLookupService interface {
@@ -541,6 +576,16 @@ func (r *Router) getReadingWordService() readingWordLookupService {
 		return nil
 	}
 	return ws
+}
+
+func (r *Router) findReadingExactCard(lemma, course string) (string, int64, bool, error) {
+	var word string
+	var id int64
+	err := r.db.QueryRow(`SELECT word, id FROM word_cards WHERE LOWER(word)=LOWER(?) AND (? = '' OR LOWER(course_code)=LOWER(?)) ORDER BY id LIMIT 1`, lemma, course, course).Scan(&word, &id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", 0, false, nil
+	}
+	return word, id, err == nil, err
 }
 
 func (r *Router) findReadingWordCardByInput(input, courseCode string) (string, int64, bool, error) {
@@ -605,18 +650,18 @@ func (r *Router) findReadingWordCardByFormMapping(normalizedForm, courseCode str
 	var err error
 	if courseCode != "" {
 		err = r.db.QueryRow(`
-SELECT wc.word, wc.id
+SELECT MIN(wc.word), MIN(wc.id)
 FROM word_forms wf
 JOIN word_cards wc ON wc.id = wf.word_card_id
 WHERE LOWER(wf.form) = LOWER(?) AND LOWER(wc.course_code) = ?
-LIMIT 1`, normalizedForm, courseCode).Scan(&canonicalLemma, &wordCardID)
+HAVING COUNT(DISTINCT wc.id)=1`, normalizedForm, courseCode).Scan(&canonicalLemma, &wordCardID)
 	} else {
 		err = r.db.QueryRow(`
-SELECT wc.word, wc.id
+SELECT MIN(wc.word), MIN(wc.id)
 FROM word_forms wf
 JOIN word_cards wc ON wc.id = wf.word_card_id
 WHERE LOWER(wf.form) = LOWER(?)
-LIMIT 1`, normalizedForm).Scan(&canonicalLemma, &wordCardID)
+HAVING COUNT(DISTINCT wc.id)=1`, normalizedForm).Scan(&canonicalLemma, &wordCardID)
 	}
 	if err == nil {
 		return canonicalLemma, wordCardID, true, nil
@@ -951,4 +996,65 @@ func (r *Router) readReadingIndexFromBundleFS() (*readingIndex, error) {
 		idx.Texts = map[string]string{}
 	}
 	return &idx, nil
+}
+
+// handleReadingProtectedForms is a read-only lookup for training hints. It never
+// generates a card or enrolls the learner when an example is rendered.
+func (r *Router) handleReadingProtectedForms(w http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", 405)
+		return
+	}
+	userID := getUserIDFromContext(req.Context())
+	if userID == 0 {
+		http.Error(w, "Unauthorized", 401)
+		return
+	}
+	lemma := strings.TrimSpace(req.URL.Query().Get("lemma"))
+	if lemma == "" {
+		http.Error(w, "lemma required", 400)
+		return
+	}
+	course := r.requestedCourseCodeForUser(req, userID)
+	lang := course
+	if lang == "" {
+		lang = r.defaultCourseCode()
+	}
+	forms := wordlookup.ProtectedForms(lang, lemma)
+	if len(forms) == 1 {
+		card, err := repository.NewWordRepository(r.db, r.logger).GetWordCardByLemmaForCourse(forms[0], course)
+		if err != nil {
+			http.Error(w, "Internal server error", 500)
+			return
+		}
+		if card != nil {
+			forms = append(forms, wordlookup.ProtectedCardForms(lang, card)...)
+		}
+	}
+	rows, err := r.db.QueryContext(req.Context(), `SELECT wf.form FROM word_forms wf JOIN word_cards wc ON wc.id=wf.word_card_id
+		WHERE LOWER(wc.word)=LOWER(?) AND (?='' OR LOWER(wc.course_code)=LOWER(?))
+		UNION SELECT f.surface_form FROM verb_forms_dict f JOIN verb_lemmas v ON v.id=f.verb_lemma_id
+		WHERE v.lemma=LOWER(?) AND v.language=?`, forms[0], course, course, forms[0], repository.GrammarBundleIDForCourse(lang))
+	if err != nil {
+		http.Error(w, "Internal server error", 500)
+		return
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var s string
+		if err := rows.Scan(&s); err != nil {
+			http.Error(w, "Internal server error", 500)
+			return
+		}
+		forms = append(forms, s)
+	}
+	if rows.Err() != nil {
+		http.Error(w, "Internal server error", 500)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if text := req.URL.Query().Get("text"); text != "" {
+		forms = wordlookup.ProtectedInText(lang, text, forms)
+	}
+	json.NewEncoder(w).Encode(forms)
 }

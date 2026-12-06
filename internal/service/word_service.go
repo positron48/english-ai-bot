@@ -12,6 +12,7 @@ import (
 	"tgbot-skeleton/internal/models"
 	"tgbot-skeleton/internal/repository"
 	"tgbot-skeleton/internal/utils"
+	"tgbot-skeleton/internal/wordlookup"
 
 	"go.uber.org/zap"
 )
@@ -427,6 +428,11 @@ func (s *WordService) getWordDefinitionForCourse(ctx context.Context, userID int
 	normalizedWord := s.NormalizeWord(word)
 	inputWord := word // Keep original for history
 
+	local := wordlookup.Resolve(targetLang, word, "", "", "")
+	if local.Lemma != "" {
+		word = local.Lemma
+		normalizedWord = word
+	}
 	var wordCard *models.WordCard
 
 	// Step 0: Cyrillic input — exact native translation on an existing training card wins over
@@ -451,7 +457,7 @@ func (s *WordService) getWordDefinitionForCourse(ctx context.Context, userID int
 	}
 
 	// Step 1: Resolve inflected forms through course-scoped word_forms before a direct lemma hit.
-	if wordCard == nil {
+	if wordCard == nil && local.Lemma == "" {
 		wordForm, err := s.wordRepo.GetWordFormMappingForCourse(normalizedWord, courseCode)
 		if err != nil {
 			s.logger.Warn("failed to get word form mapping", zap.Error(err))
@@ -475,7 +481,7 @@ func (s *WordService) getWordDefinitionForCourse(ctx context.Context, userID int
 	}
 
 	// Step 3: Spanish verb dictionary surface forms linked to an existing word card.
-	if wordCard == nil {
+	if wordCard == nil && local.Lemma == "" {
 		wordCard = s.lookupWordCardByVerbSurface(normalizedWord, courseCode)
 	}
 
@@ -523,8 +529,11 @@ func (s *WordService) getWordDefinitionForCourse(ctx context.Context, userID int
 			// Pronunciation is canonical per word (lemma), not per training-card display form.
 			s.pronunciationService.ScheduleWord(wordCard.Word)
 		}
-		markdown := s.renderWordCardMarkdown(wordCard, targetLang)
-		return markdown, nil
+		return s.renderLookupCard(local, inputWord, wordCard, targetLang), nil
+	}
+
+	if local.Form != nil {
+		return strings.TrimSpace(local.Form.Markdown(local.Lemma)), nil
 	}
 
 	// Step 4: Word not found, request from AI (expecting JSON)
@@ -744,7 +753,7 @@ func (s *WordService) getWordDefinitionForCourse(ctx context.Context, userID int
 
 	// Step 7: Create word form mappings
 	// Map input word to lemma
-	if normalizedWord != lemma {
+	if normalizedWord != lemma && wordlookup.AllowAlias(targetLang, normalizedWord, lemma) {
 		if err := s.wordRepo.UpsertWordFormMapping(normalizedWord, wordCardID); err != nil {
 			s.logger.Warn("failed to create word form mapping", zap.Error(err))
 		}
@@ -765,7 +774,7 @@ func (s *WordService) getWordDefinitionForCourse(ctx context.Context, userID int
 			forms = append(forms, wordInfo.VerbForms.ThirdPerson)
 		}
 		for _, form := range forms {
-			if form != "" && strings.ToLower(form) != lemma {
+			if form != "" && strings.ToLower(form) != lemma && wordlookup.AllowAlias(targetLang, form, lemma) {
 				if err := s.wordRepo.UpsertWordFormMapping(strings.ToLower(form), wordCardID); err != nil {
 					s.logger.Warn("failed to create verb form mapping", zap.String("form", form), zap.Error(err))
 				}
@@ -784,8 +793,15 @@ func (s *WordService) getWordDefinitionForCourse(ctx context.Context, userID int
 		// Pronunciation is canonical per word (lemma), not per training-card display form.
 		s.pronunciationService.ScheduleWord(lemma)
 	}
-	markdown := s.renderWordCardMarkdown(wordCard, targetLang)
-	return markdown, nil
+	return s.renderLookupCard(local, inputWord, wordCard, targetLang), nil
+}
+
+func (s *WordService) renderLookupCard(local wordlookup.Match, input string, card *models.WordCard, lang string) string {
+	form := local.Form
+	if form == nil && !ContainsCyrillic(input) {
+		form = wordlookup.DescribeAlias(lang, input, card.Word, card.POS, card.VerbFormsJSON)
+	}
+	return form.Markdown(card.Word) + s.renderWordCardMarkdown(card, lang)
 }
 
 func (s *WordService) tryLinkVerbLemmaForLang(card *models.WordCard, targetLang string) {
