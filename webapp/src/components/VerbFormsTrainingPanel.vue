@@ -4,10 +4,16 @@
     <p v-else-if="error" class="practice-error" role="alert">{{ error }} <button type="button" @click="recover">{{ t('verbPractice.reload') }}</button></p>
     <LgLoader compact v-if="loading" scene="plan" :label="t('screenLoading.exercise')" />
     <template v-else-if="session?.completed">
-      <div class="practice-finished"><LgLumi v-if="daily.isJourney.value" pose="clapping" :size="120" contained /><h2>{{ t('verbPractice.finished') }}</h2></div>
+      <div ref="resultPanel" role="group" :aria-label="t('verbPractice.finished')" tabindex="-1">
+        <SessionResult
+          kind="verbs"
+          :correct="session.summary?.correct ?? count('correct', false)"
+          :total="session.summary?.total ?? session.total_cards"
+          :sounds-enabled="settings.soundsEnabled"
+        />
+      </div>
       <p v-if="session.retry">{{ t('verbPractice.retryNotice') }}</p>
-      <p v-if="session.summary">{{ t('dailyJourney.results.practice', session.summary) }}</p>
-      <dl v-else class="result-grid">
+      <dl v-if="!session.summary" class="result-grid">
         <div><dt>{{ t('verbPractice.independent') }}</dt><dd>{{ count('correct', false) }}</dd></div>
         <div><dt>{{ t('verbPractice.withHelp') }}</dt><dd>{{ count('correct', true) }}</dd></div>
         <div><dt>{{ t('verbPractice.mistakes') }}</dt><dd>{{ count('incorrect') }}</dd></div>
@@ -102,13 +108,17 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { currentUserScope } from '../api/sessionScope'
 import { useDailyJourneyVerbClient } from '../composables/useDailyJourneyVerbClient'
+import { useResultAudioGesture } from '../composables/useResultAudio'
+import { useSettings } from '../composables/useSettings'
 import ClickableText from './ClickableText.vue'
 import LgIcon from './linglow/LgIcon.vue'
-import LgLumi from './linglow/LgLumi.vue'
 import DailyJourneyError from './DailyJourneyError.vue'
+import SessionResult from './SessionResult.vue'
 
 const props = withDefaults(defineProps<{ embedded?: boolean; autoStart?: boolean; hidePageTitle?: boolean }>(), { embedded: true, autoStart: false, hidePageTitle: false })
 const { t, te } = useI18n()
+const { settings } = useSettings()
+useResultAudioGesture(() => settings.value.soundsEnabled)
 interface Rule { id: string; regular: boolean; ending?: string; stem?: string; pattern?: string }
 interface Feedback { card_id: number; outcome: string; assisted: boolean; chosen_option: string; correct_answer: string; sentence: string; translation: string; lemma: string; tense: string; mood: string; person: string; number: string; rule: Rule | null; accent_only: boolean }
 interface Prompt { question: string; example_translation?: string; lemma: string; ru_gloss?: string; mood: string; tense: string; person: string; number: string; rule?: Rule }
@@ -120,6 +130,7 @@ const session = ref<Session | null>(null)
 const loading = ref(true), busy = ref(false), error = ref(''), typedAnswer = ref(''), showHint = ref(false), showTranslation = ref(false)
 const showForms = ref(false), formsLoading = ref(false), formsError = ref(false), forms = ref<Form[]>([]), selectedScope = ref('')
 const nextButton = ref<HTMLButtonElement>(), questionHeading = ref<HTMLElement>(), formsDialog = ref<HTMLElement>()
+const resultPanel = ref<HTMLElement>()
 let previousFocus: HTMLElement | null = null
 const draftKey = computed(() => {
   const context = daily.context.value
@@ -172,7 +183,13 @@ async function act(action: string, extra: Record<string,unknown> = {}) {
   finally { busy.value = false; await nextTick(); if (session.value?.feedback) nextButton.value?.focus() }
 }
 async function answer(value: string) { if (value.trim()) await act('answer', { answer: value.trim() }) }
-async function advance() { await act('advance'); await nextTick(); questionHeading.value?.focus() }
+async function advance() {
+  await act('advance')
+  if (error.value) return
+  await nextTick()
+  const target = session.value?.completed ? resultPanel : questionHeading
+  target.value?.focus()
+}
 async function help() { await act('help'); if (!error.value) showHint.value = true }
 async function recover() {
   error.value = ''
@@ -203,7 +220,6 @@ onMounted(async () => { await recover(); loading.value = false; if (!error.value
 </script>
 
 <style scoped>
-.practice-finished { display: grid; justify-items: center; text-align: center; gap: 8px; }.practice-finished h2 { margin: 0 0 16px; }
 .practice-translation-wrap { margin: 0 0 1rem; }
 .practice-translation-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 0; border: 0; background: transparent; color: var(--subtext, inherit); font: inherit; font-size: .9rem; cursor: pointer; }
 .practice-translation-toggle svg { transition: transform .15s; }

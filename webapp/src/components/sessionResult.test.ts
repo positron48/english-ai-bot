@@ -14,7 +14,7 @@ afterEach(() => { vi.clearAllMocks(); vi.useRealTimers() })
 it('uses the unrounded score and the pass threshold for chapter tests', () => {
   const scores = Array.from({ length: 11 }, (_, i) => i)
   expect(scores.map(correct => resultStars('test', correct, 10))).toEqual([0,0,0,0,0,1,2,2,3,3,3])
-  for (const kind of ['grammar', 'words'] as const) {
+  for (const kind of ['grammar', 'verbs', 'words'] as const) {
     expect(scores.map(correct => resultStars(kind, correct, 10))).toEqual([0,1,1,1,1,2,2,2,3,3,3])
   }
   expect(resultStars('test', 4, 5, false)).toBe(0)

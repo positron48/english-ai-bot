@@ -63,7 +63,7 @@
     </div>
     <div class="copy">
       <h2>{{ t(headline) }}</h2>
-      <p>{{ t('sessionResult.ratio', { correct, total }) }}</p>
+      <p>{{ t(kind === 'verbs' ? 'sessionResult.unassistedRatio' : 'sessionResult.ratio', { correct, total }) }}</p>
       <p v-if="kind === 'words' && correct < total">{{ t(correct === 0 ? 'sessionResult.allWords' : 'sessionResult.missedWords') }}</p>
       <p v-if="kind === 'test' && !stars && total > 0">{{ t('sessionResult.passThreshold', { count: Math.ceil(total / 2), total }) }}</p>
     </div>

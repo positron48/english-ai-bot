@@ -1,4 +1,4 @@
-export type ResultKind = 'words' | 'grammar' | 'test'
+export type ResultKind = 'words' | 'grammar' | 'verbs' | 'test'
 export type StarCount = 0 | 1 | 2 | 3
 
 export function resultStars(kind: ResultKind, correct: number, total: number, passed?: boolean): StarCount {

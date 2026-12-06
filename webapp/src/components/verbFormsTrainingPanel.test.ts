@@ -26,6 +26,28 @@ describe('verb conjugation practice',()=>{
   await w.get('.practice-next button').trigger('click');await flushPromises()
   expect(apiClient.request).toHaveBeenLastCalledWith('/api/verb-training/v2/advance',expect.objectContaining({method:'POST'}));w.unmount()
  })
+ it('awards stars for unassisted answers after the final feedback and can repeat mistakes', async () => {
+  const skipped = { card_id: 8, outcome: 'unknown', assisted: false, lemma: 'barrer', correct_answer: 'barréis', tense: 'presente', person: '2', number: 'plural' }
+  const results = [
+   { card_id: 6, outcome: 'correct', assisted: false },
+   { card_id: 7, outcome: 'correct', assisted: true },
+   skipped,
+  ]
+  vi.mocked(apiClient.request).mockResolvedValueOnce({ ...fixture(), card_index: 3, total_cards: 3, feedback: skipped, results })
+  const w = await setup()
+  expect(w.find('.session-result').exists()).toBe(false)
+  vi.mocked(apiClient.request).mockResolvedValueOnce({ session_id: 1, total_cards: 3, completed: true, results })
+  await w.get('.practice-next button').trigger('click')
+  await flushPromises()
+  expect(w.get('.session-result').attributes('data-stars')).toBe('1')
+  expect(w.get('.session-result').text()).toContain('Верно без подсказки — 1 из 3')
+  expect(w.get('.mistake-list').text()).toContain('barrer → barréis')
+  await w.get('.practice-actions .btn-primary').trigger('click')
+  await flushPromises()
+  expect(apiClient.request).toHaveBeenLastCalledWith('/api/verb-training/v2/repeat', expect.objectContaining({ body: expect.objectContaining({ session_id: 1 }) }))
+  expect(w.find('.session-result').exists()).toBe(false)
+  w.unmount()
+ })
  it('shows the answer in typed mode and preserves text on network failure',async()=>{
   vi.mocked(apiClient.request).mockResolvedValue({...fixture(),input_mode:'typed',options:[]})
   const w=await setup();await w.get('input').setValue('barreis')
