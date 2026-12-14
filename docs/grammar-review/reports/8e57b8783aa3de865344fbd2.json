@@ -1,13 +1,13 @@
 {
   "version": 1,
   "source": "courses/spanish-grammar/chapters/086.es.grammar.prepositions_verb_patterns.adjective_plus_preposition_patterns_contento_con_parecido_lleno/03-questions.json",
-  "source_sha256": "0f9ba40a733cd246200cb854daa6555d1d5dd0db5e102b578b4f720ed2b5e28e",
+  "source_sha256": "5cd13564ab9e058ad071b237923abcbf3d7c58ade16f4ecf95d2e6ec20f36af9",
   "context_sha256": "0bb156a947ae89ff40e6f65e3b3d4ee9da53b68521b4d7139cee6414279b4a37",
-  "editor": "Codex editor 2026-09-05",
-  "verifier": "Anton Filatov (user)",
+  "editor": "Codex complaints triage 2026-12-14",
+  "verifier": "",
   "phase": "awaiting_verification",
-  "reviewed_at": "2026-09-05T10:39:10.988563Z",
-  "verified_at": "2026-09-06T17:58:18.569986Z",
+  "reviewed_at": "2026-12-14T07:54:42.975753+00:00",
+  "verified_at": "",
   "questions": [
     {
       "id": "q1",
@@ -41,9 +41,9 @@
     },
     {
       "id": "q5",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "Пабло говорит о себе, поэтому выбирает форму contento. То, чем он доволен, вводится предлогом con. Получается Estoy contento con el resultado del partido.",
+      "verification": "pending"
     },
     {
       "id": "q6",
@@ -138,8 +138,8 @@
     {
       "id": "q17",
       "decision": "fixed",
-      "note": "Исправлены или уточнены поля: choices, explanation. Устранена смысловая, языковая или ключевая неоднозначность.",
-      "verification": "ok"
+      "note": "В этой фразе con указывает, что именно вызвало восторг. Лусия обращается к коллеге на «ты», поэтому говорит tu trabajo.",
+      "verification": "pending"
     },
     {
       "id": "q18",
@@ -231,8 +231,8 @@
     {
       "id": "q29",
       "decision": "fixed",
-      "note": "Исправлены или уточнены поля: choices, explanation. Устранена смысловая, языковая или ключевая неоднозначность.",
-      "verification": "ok"
+      "note": "Существительное propuesta женского рода, поэтому нужна форма distinta. В сочетании distinta de предлог de вводит то, с чем сравнивают предложение.",
+      "verification": "pending"
     },
     {
       "id": "q30",
@@ -326,9 +326,9 @@
     },
     {
       "id": "q41",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "Чтобы назвать действие, от которого устали, после cansado ставят de и инфинитив. Esperar el autobús означает «ждать автобус».",
+      "verification": "pending"
     },
     {
       "id": "q42",
@@ -416,9 +416,9 @@
     },
     {
       "id": "q53",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "С именем Marta согласуется форма dispuesta. Готовность выполнить действие выражается сочетанием estar dispuesto a с инфинитивом.",
+      "verification": "pending"
     },
     {
       "id": "q54",
@@ -513,8 +513,8 @@
     {
       "id": "q65",
       "decision": "fixed",
-      "note": "Исправлены или уточнены поля: choices, explanation. Устранена смысловая, языковая или ключевая неоднозначность.",
-      "verification": "ok"
+      "note": "Предмет интереса вводится через interesado en. Действие, от которого человек устал, вводится через cansado de.",
+      "verification": "pending"
     },
     {
       "id": "q66",
@@ -536,9 +536,9 @@
     },
     {
       "id": "q68",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "В этой фразе каждое прилагательное требует своего предлога. Contento con el resultado означает «доволен результатом», а dispuesto a seguir trabajando — «готов продолжать работу».",
+      "verification": "pending"
     },
     {
       "id": "q69",
@@ -576,9 +576,14 @@
       "command": "python3 scripts/grammar-review.py status; full chapter and verb artifact validators; focused Go bundle/sync tests",
       "result": "pass",
       "evidence": "Current source/context fingerprints and all 63,943 IDs matched; all 282 chapters and 363 verb artifacts validated; review, grammar bundle, repository, verb training and sync tests passed."
+    },
+    {
+      "command": "assemble-chapter.sh, validate-chapter.sh, AJV 2020, go test ./internal/grammarbundle ./internal/grammartrainingpack ./internal/repository (focused), import_learning_content --course-code=es_ru (dry-run)",
+      "result": "pass",
+      "evidence": "14 декабря 2026 года по жалобе №85 проверены q5, q17, q29, q41, q53, q65, q68. Все 72 вопроса главы сверены с финалом и встроенным пакетом. Сохранены ID, порядок, типы, сложность, привязки и ключи."
     }
   ],
-  "verification_note": "Пользователь независимо проверил весь оставшийся материал и явно подтвердил результат 2026-09-06; незакрытых замечаний не осталось.",
+  "verification_note": "Новые варианты по жалобе №85 ожидают независимой вычитки. Для остальных заданий сохранены прежние решения.",
   "parentheses_audit_verification": {
     "verifier": "parentheses_3",
     "verified_at": "2026-11-04T09:44:02.337656+00:00",

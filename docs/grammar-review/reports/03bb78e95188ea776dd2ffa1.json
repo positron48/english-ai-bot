@@ -1,13 +1,13 @@
 {
   "version": 1,
   "source": "courses/spanish-grammar/chapters/087.es.grammar.prepositions_verb_patterns.build_speak_directions_reasons_goals_relationships/03-questions.json",
-  "source_sha256": "6bfe1c7baf2490933a746088c06fafe6470cd2fdf230cdc6042dee86dcacaab9",
+  "source_sha256": "62f1f3adc7576d90c554a458685aaa688139828c78fdd81ae00a421b4b3dca47",
   "context_sha256": "e9633faed4280e91b0c967ae8f694628c5635d89ad4eb96d41bf9dd63307fa0f",
-  "editor": "Codex editor 2026-09-05",
-  "verifier": "Anton Filatov (user)",
-  "phase": "done",
-  "reviewed_at": "2026-09-05T10:41:05.214321Z",
-  "verified_at": "2026-09-06T17:58:18.569986Z",
+  "editor": "Codex complaints triage 2026-12-14",
+  "verifier": "",
+  "phase": "awaiting_verification",
+  "reviewed_at": "2026-12-14T07:54:42.976909+00:00",
+  "verified_at": "",
   "questions": [
     {
       "id": "q1",
@@ -48,8 +48,8 @@
     {
       "id": "q7",
       "decision": "fixed",
-      "note": "Исправлены или уточнены поля: choices, explanation. Устранена смысловая, языковая или ключевая неоднозначность.",
-      "verification": "ok"
+      "note": "В этой фразе pensar en указывает, что занимает мысли. Форма pienso относится к говорящему, а cada día означает «каждый день».",
+      "verification": "pending"
     },
     {
       "id": "q8",
@@ -131,9 +131,9 @@
     },
     {
       "id": "q19",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "Пункт назначения после ir вводится через a. Перед el museo получается al museo. Выражение a pie означает «пешком».",
+      "verification": "pending"
     },
     {
       "id": "q20",
@@ -305,9 +305,9 @@
     },
     {
       "id": "q43",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "Если одно и то же лицо учится и собирается работать, цель можно выразить через para с инфинитивом. Место работы обозначается сочетанием en Madrid.",
+      "verification": "pending"
     },
     {
       "id": "q44",
@@ -449,9 +449,9 @@
     },
     {
       "id": "q64",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "Pienso en tu plan называет тему мыслей. Вопрос ¿Qué piensas tú de él? просит оценить план. Местоимение él относится к существительному plan.",
+      "verification": "pending"
     },
     {
       "id": "q65",
@@ -513,7 +513,12 @@
       "command": "python3 scripts/grammar-review.py status; full chapter and verb artifact validators; focused Go bundle/sync tests",
       "result": "pass",
       "evidence": "Current source/context fingerprints and all 63,943 IDs matched; all 282 chapters and 363 verb artifacts validated; review, grammar bundle, repository, verb training and sync tests passed."
+    },
+    {
+      "command": "assemble-chapter.sh, validate-chapter.sh, AJV 2020, go test ./internal/grammarbundle ./internal/grammartrainingpack ./internal/repository (focused), import_learning_content --course-code=es_ru (dry-run)",
+      "result": "pass",
+      "evidence": "14 декабря 2026 года по жалобе №85 проверены q7, q19, q43, q64. Все 72 вопроса главы сверены с финалом и встроенным пакетом. Сохранены ID, порядок, типы, сложность, привязки и ключи."
     }
   ],
-  "verification_note": "Пользователь независимо проверил весь оставшийся материал и явно подтвердил результат 2026-09-06; незакрытых замечаний не осталось."
+  "verification_note": "Новые варианты по жалобе №85 ожидают независимой вычитки. Для остальных заданий сохранены прежние решения."
 }

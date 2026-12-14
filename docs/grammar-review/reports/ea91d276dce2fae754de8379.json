@@ -1,13 +1,13 @@
 {
   "version": 1,
   "source": "courses/spanish-grammar/chapters/085.es.grammar.prepositions_verb_patterns.verb_plus_preposition_patterns_pensar_en_depender_de/03-questions.json",
-  "source_sha256": "d9391fd6158faeaab45a53325ae912a2f6a49a59df1cc22113cf7be988814fc8",
-  "context_sha256": "80d33424a1c2b32f90efb6947e2e3ae146b6d6b4b62477e198145b3663229cf3",
-  "editor": "Codex editor 2026-09-05",
-  "verifier": "Anton Filatov (user)",
+  "source_sha256": "33ccf5823601dd17250c15c169fcb306cf1e703d60386db9946b4c427202313d",
+  "context_sha256": "13b020482a996ce216038708b9ec4759c98843fed014749639cb057bb8f4130c",
+  "editor": "Codex complaints triage 2026-12-14",
+  "verifier": "",
   "phase": "awaiting_verification",
-  "reviewed_at": "2026-09-05T10:43:26.040170Z",
-  "verified_at": "2026-09-06T17:58:18.569986Z",
+  "reviewed_at": "2026-12-14T07:54:42.974309+00:00",
+  "verified_at": "",
   "questions": [
     {
       "id": "q1",
@@ -50,9 +50,9 @@
     },
     {
       "id": "q6",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "После depender ставят de, а после предлога для обращения на «ты» нужна форма ti. Вместе получается El éxito del proyecto depende de ti.",
+      "verification": "pending"
     },
     {
       "id": "q7",
@@ -240,8 +240,8 @@
     {
       "id": "q30",
       "decision": "fixed",
-      "note": "Исправлены или уточнены поля: explanation, prompt. Устранена смысловая, языковая или ключевая неоднозначность.",
-      "verification": "ok"
+      "note": "Trato de llamar означает «я пытаюсь позвонить». Безличное se trata de вводит тему разговора и не указывает, кто пытается позвонить.",
+      "verification": "pending"
     },
     {
       "id": "q31",
@@ -419,9 +419,9 @@
     },
     {
       "id": "q54",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "В enamorarse de предлог de указывает, в кого влюбился человек. Форма me enamoré относится к самому говорящему.",
+      "verification": "pending"
     },
     {
       "id": "q55",
@@ -519,8 +519,8 @@
     {
       "id": "q66",
       "decision": "fixed",
-      "note": "Исправлены или уточнены поля: explanation. Устранена смысловая, языковая или ключевая неоднозначность.",
-      "verification": "ok"
+      "note": "После puedo нужен инфинитив contar, а сочетание contar con tu ayuda означает «рассчитывать на твою помощь».",
+      "verification": "pending"
     },
     {
       "id": "q67",
@@ -580,9 +580,24 @@
       "command": "Unchanged owning validate-chapter.sh and AJV draft2020 on isolated baseline/current final copies (worker-3-validate.py)",
       "result": "pass",
       "evidence": "Chapter validator exits 0 before and after. AJV passes both versions."
+    },
+    {
+      "command": "assemble-chapter.sh, validate-chapter.sh, AJV 2020, go test ./internal/grammarbundle ./internal/grammartrainingpack ./internal/repository (focused), import_learning_content --course-code=es_ru (dry-run)",
+      "result": "pass",
+      "evidence": "14 декабря 2026 года по жалобе №85 проверены q6, q30, q54, q66. Все 72 вопроса главы сверены с финалом и встроенным пакетом. Сохранены ID, порядок, типы, сложность, привязки и ключи."
+    },
+    {
+      "command": "git show 247ed911, grammar-review.py inventory, сравнение теории ES 085 с q1–q36",
+      "result": "pass",
+      "evidence": "Контрольная сумма прежней теории совпала с 247ed911. Проверены привязки и смысл после замены примеров. В q1–q12 сохранено различие между устойчивыми и свободными предлогами, в q13–q24 между темой мысли и мнением, в q25–q36 между попыткой и предметом разговора."
+    },
+    {
+      "command": "git diff 247ed911 b60f54dd, grammar-review.py inventory, сравнение теории ES 085 с q37–q72",
+      "result": "pass",
+      "evidence": "В q37–q48 проверены значения contar con, confiar en и fiarse de. В q49–q60 сверены сочетания из таблицы глаголов. В q61–q72 проверены тема мысли, зависимость, опора, время и цель. Обновлённые 12 декабря примеры сохраняют смысл изучаемых сочетаний. Сверка контекста не заменяет независимую проверку формулировок."
     }
   ],
-  "verification_note": "Parenthetical-hints audit 2026-11-04: changed questions await independent verification; prior unrelated decisions retained.",
+  "verification_note": "После изменений теории от 12 декабря заново сверены связи всех 72 заданий с шестью блоками. Новые формулировки q6, q30, q54 и q66 по жалобе №85 ожидают независимой вычитки. Для остальных заданий сохранены прежние решения.",
   "parentheses_audit_verification": {
     "verifier": "parentheses_2",
     "verified_at": "2026-11-04T09:40:29.033435+00:00",

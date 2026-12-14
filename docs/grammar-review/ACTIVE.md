@@ -1,3 +1,14 @@
+# Проверка жалобы №85 по испанскому курсу 14 декабря 2026 года
+
+Исправлены 18 заданий. Финальные главы и встроенные копии сверены, технические проверки пройдены. Изменённые вопросы ожидают независимой вычитки. Для ES 085 повторно сверены связи всех 72 заданий с теорией после изменения примеров 12 декабря. Следующая проверка начинается с q6 главы 085. Текущее состояние можно получить командой `python3 scripts/grammar-review.py inventory --source courses/spanish-grammar/chapters/085*/03-questions.json`. [Журнал №85](../complaints/journal-2026-12-14-triage.md).
+
+- [ES 085](reports/ea91d276dce2fae754de8379.json) — `courses/spanish-grammar/chapters/085.es.grammar.prepositions_verb_patterns.verb_plus_preposition_patterns_pensar_en_depender_de/03-questions.json`
+- [ES 086](reports/8e57b8783aa3de865344fbd2.json) — `courses/spanish-grammar/chapters/086.es.grammar.prepositions_verb_patterns.adjective_plus_preposition_patterns_contento_con_parecido_lleno/03-questions.json`
+- [ES 087](reports/03bb78e95188ea776dd2ffa1.json) — `courses/spanish-grammar/chapters/087.es.grammar.prepositions_verb_patterns.build_speak_directions_reasons_goals_relationships/03-questions.json`
+- [ES 089](reports/67d4bac7d7c71326b5bc0967.json) — `courses/spanish-grammar/chapters/089.es.grammar.pronouns_direct_indirect.indirect_object_pronouns_le_les_recipient_meaning/03-questions.json`
+
+---
+
 # Жалобы №82 и №83 по главе ES 084 — 6 декабря 2026 года
 
 Исправлены 11 из 72 заданий. Обновлены все пять инструкций по сборке предложений в главе и шесть заданий с подсказками в формулировке. ID, порядок, типы и привязки сохранены. Изменённые задания ожидают независимой редакторской вычитки. [Отчёт по вопросам](reports/a47abf0ea5c0aef229ce1002.json) и [журнал жалоб](../complaints/journal-2026-12-06-triage.md).
