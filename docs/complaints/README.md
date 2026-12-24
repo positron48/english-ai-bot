@@ -115,6 +115,7 @@ git commit -m "docs: content complaints triage journal YYYY-MM-DD"
 
 | Дата | Файл | Курс | Жалоб | Тег |
 |------|------|------|-------|-----|
+| 2026-12-24 | [journal-2026-12-24-triage.md](journal-2026-12-24-triage.md) | EN+ES | №86 и №87 закрыты после проверки теории, шести заданий и диалога Mapa gallego в production. Обе очереди пусты | 0.12.259 |
 | 2026-12-14 | [journal-2026-12-14-triage.md](journal-2026-12-14-triage.md) | EN+ES | №85 закрыта после проверки 18 исправленных заданий в production. Обе очереди пусты | 0.12.258 |
 | 2026-12-12 | [journal-2026-12-12-triage.md](journal-2026-12-12-triage.md) | EN+ES | №84 закрыта после сверки 12 блоков испанской грамматики в production. Обе очереди пусты | 0.12.257 |
 | 2026-12-06 | [journal-2026-12-06-triage.md](journal-2026-12-06-triage.md) | EN+ES | Все 12 жалоб закрыты. По №82–83 исправлены и сверены в production 11 заданий ES 084 | 0.12.253, API и импорт es_ru |

@@ -1,13 +1,13 @@
 {
   "version": 1,
   "source": "courses/spanish-grammar/chapters/107.es.grammar.non_finite_forms_periphrases.infinitive_after_prepositions_conjunctions/03-questions.json",
-  "source_sha256": "9cc0547062839d8e2b01b0d2f813ceebbb69e719aafe03e168cbae291300a8ec",
+  "source_sha256": "4af5a291afb5514b8a4b4a7e48fe887e46d88466fb6315775677dd0382939380",
   "context_sha256": "52e2d917778f725e6aca7608379a746d84338df3dab557d227276e2d522d4933",
-  "editor": "Codex editor 2026-09-06",
-  "verifier": "Anton Filatov (user)",
+  "editor": "Codex complaints triage 2026-12-24",
+  "verifier": "",
   "phase": "awaiting_verification",
-  "reviewed_at": "2026-09-05T21:30:34.045044Z",
-  "verified_at": "2026-09-06T17:58:18.569986Z",
+  "reviewed_at": "2026-12-24T09:19:04.327920+00:00",
+  "verified_at": "",
   "questions": [
     {
       "id": "q001",
@@ -329,9 +329,9 @@
     },
     {
       "id": "q044",
-      "decision": "ok",
-      "note": "Грамматика, ключ, варианты и объяснение корректны.",
-      "verification": "ok"
+      "decision": "fixed",
+      "note": "Инструкция больше не перечисляет все слова ответа по порядку. Пояснено, почему при общем субъекте после antes de стоит инфинитив.",
+      "verification": "pending"
     },
     {
       "id": "q045",
@@ -523,9 +523,14 @@
       "command": "Unchanged owning validate-chapter.sh and AJV draft2020 on isolated baseline/current final copies (worker-3-validate.py)",
       "result": "pass",
       "evidence": "Chapter validator exits 0 before and after. AJV passes both versions."
+    },
+    {
+      "command": "assemble-chapter.sh, validate-chapter.sh, ajv validate --spec=draft2020, go test ./internal/grammarbundle ./internal/grammartrainingpack, import_learning_content --course-code=es_ru (dry-run)",
+      "result": "pass",
+      "evidence": "24 декабря 2026 года исправлены q044. Все вопросы главы (66) совпали с финалом и встроенным пакетом. Сохранены ID, типы, порядок, сложность, привязки и ключи."
     }
   ],
-  "verification_note": "Parenthetical-hints audit 2026-11-04: changed questions await independent verification; prior unrelated decisions retained.",
+  "verification_note": "Исправления от 24 декабря по жалобе №86 ожидают независимой вычитки. Сохранены предыдущие решения для неизменённых вопросов.",
   "parentheses_audit_verification": {
     "verifier": "parentheses_2",
     "verified_at": "2026-11-04T09:40:29.033435+00:00",

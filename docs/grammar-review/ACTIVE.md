@@ -1,3 +1,14 @@
+# Испанская грамматика по жалобе №86 от 24 декабря 2026 года
+
+В блоке про con и sin проверены все 12 заданий. Исправлены теория и пять вопросов главы 082, а также одно задание главы 107. Встроенные главы совпадают с исходниками. Для шести изменённых заданий нужна независимая вычитка, начиная с ES 082 q40. Остальные решения сохранены. [Журнал №86 и №87](../complaints/journal-2026-12-24-triage.md).
+
+- [ES 082](reports/f90bb4bc4b23f8354f0df854.json) — `courses/spanish-grammar/chapters/082.es.grammar.prepositions_verb_patterns.core_prepositions_de_en_con_sin_sobre/03-questions.json`
+- [ES 107](reports/ae865d17e8f060cc71a6f1d5.json) — `courses/spanish-grammar/chapters/107.es.grammar.non_finite_forms_periphrases.infinitive_after_prepositions_conjunctions/03-questions.json`
+
+Перед вычиткой сверить контрольные суммы командой `python3 scripts/grammar-review.py inventory --source courses/spanish-grammar/chapters/082.*/03-questions.json`. Для второй главы заменить 082 на 107.
+
+---
+
 # Проверка жалобы №85 по испанскому курсу 14 декабря 2026 года
 
 Исправлены 18 заданий. Финальные главы и встроенные копии сверены, технические проверки пройдены. Изменённые вопросы ожидают независимой вычитки. Для ES 085 повторно сверены связи всех 72 заданий с теорией после изменения примеров 12 декабря. Следующая проверка начинается с q6 главы 085. Текущее состояние можно получить командой `python3 scripts/grammar-review.py inventory --source courses/spanish-grammar/chapters/085*/03-questions.json`. [Журнал №85](../complaints/journal-2026-12-14-triage.md).
