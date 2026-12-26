@@ -21,6 +21,13 @@ function worker() {
 }
 
 describe('on-demand service worker assets', () => {
+  it.each(['/privacy', '/terms?lang=es'])('keeps %s separate from offline navigation', (path) => {
+    const { handlers } = worker()
+    const respondWith = vi.fn()
+    handlers.fetch({ request: { method: 'GET', url: 'https://example.com' + path, mode: 'navigate' }, respondWith })
+    expect(respondWith).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['linglow-en.mp4', 'navigate'],
     ['linglow-ru.mp4', 'no-cors'],

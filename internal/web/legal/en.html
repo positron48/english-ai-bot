@@ -1,0 +1,41 @@
+{{define "privacy"}}
+<h2>Who handles your data</h2>
+<p>Filatov Anton is responsible for personal data in Linglow. Write to {{template "contact"}} about privacy or to request deletion. You can try the sample lesson without an account. Sign in to save your progress.</p>
+
+<h2>Sign in with Google</h2>
+<p>Opening a sign-in or linking dialog loads the Google button from Google. Your browser connects to Google, which receives connection details such as your IP address. If you choose Google, Linglow verifies a signed ID token. It can contain your name and picture. Linglow uses the unique Google Account ID to find your profile and the verified email address to show you which account is connected.</p>
+<p>Linglow saves the ID and email in its database when you create a profile or confirm linking. A later sign-in can update the email. Matching email addresses alone never merge profiles. Linglow does not request access to Gmail, Drive, Calendar or contacts.</p>
+<p>Linglow uses Google user data only for sign-in and account linking. It does not sell that data, use it for ads, or share it with Telegram, AI providers or other third parties for their own purposes. The hosting infrastructure processes it to operate the service. Disclosure may be necessary to secure accounts or meet a legal obligation. Linglow does not use Google user data or Google Workspace APIs to develop, improve or train AI or machine learning models. The <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements, governs this use.</p>
+
+<h2>Telegram and lessons</h2>
+<p>When you use Telegram, Linglow processes your Telegram ID, username if set, language and sign-in information. It stores the ID and username to recognise your account. Telegram delivers bot messages, sign-in requests and enabled reminders. Bot logs can include message text, name and chat ID.</p>
+<p>Linglow stores course settings, access tier, saved words, answers, results, dialogue history and progress to provide lessons and sync devices. If you report a problem, the report and relevant lesson context help resolve it.</p>
+
+<h2>AI and voice</h2>
+<p>For AI exercises and conversations, Linglow may send your text and lesson context to model providers through Polza or OpenRouter. Speech assessment may send your recording through OpenRouter. Dictation may use your browser or device’s speech recognition service. Avoid entering sensitive information in exercises.</p>
+<p>If you choose to record a voice sample to compare your progress, Linglow stores it with your profile. You can request deletion of recordings separately.</p>
+
+<h2>Storage and protection</h2>
+<p>Linglow uses HTTPS, checks token signatures and restricts access to account data. The main database is on a server in Russia. Google, Telegram and AI providers may process data in other countries, including outside the European Economic Area. Contact us for details about transfers.</p>
+<p>Your device stores session tokens, settings, cached profile and offline lessons. Sign out on shared devices. You can clear site data in your browser. The server processes IP addresses and technical logs to limit abuse and diagnose failures. We process account and lesson data to provide the service you request and use technical information for our legitimate interest in keeping it secure.</p>
+
+<h2>Retention and deletion</h2>
+<p>Pending sign-in requests expire after five minutes for Telegram and ten minutes for Google. Linglow keeps linked identifiers, email, progress and saved recordings while the account exists. Signing out or revoking access in <a href="https://myaccount.google.com/connections">your Google Account</a> does not delete your Linglow data.</p>
+<p>To delete your account or Google data, email {{template "contact"}} and identify the profile and what to delete. Never send a password or login code. We may check ownership first. We remove the requested records from active storage unless the law requires retention. Residual copies may remain until backups rotate. Removing your only sign-in method can prevent access to your progress.</p>
+
+<h2>Your rights</h2>
+<p>You can request access, correction, erasure or restriction of processing and, where applicable, data portability or objection to processing. You can complain to your local data protection authority, including the <a href="https://www.aepd.es/">AEPD</a> in Spain.</p>
+{{end}}
+
+{{define "terms"}}
+<h2>Learning with Linglow</h2>
+<p>Filatov Anton provides Linglow for practising English and Spanish. These terms apply when you use the site, app or Telegram bot. You can try the sample lesson without signing in. Features may vary by course and account tier.</p>
+<h2>Your account</h2>
+<p>Use only accounts you control. Keep login codes private and confirm only requests you started. To keep existing progress, sign in to your original profile and connect another method in your profile settings. A new profile has separate progress.</p>
+<h2>Lessons and recordings</h2>
+<p>Use lessons for personal study. Only share text and recordings you have permission to use. Linglow processes them to provide exercises and feedback as described in the <a href="/privacy?lang=en">Privacy Policy</a>. AI answers and pronunciation scores can contain mistakes. Placement results estimate your level and have no official certification value.</p>
+<h2>Responsible use</h2>
+<p>Do not access other people’s accounts, bypass limits, disrupt the service or redistribute protected materials without permission. We may restrict access to prevent abuse. Updates and maintenance can affect availability.</p>
+<h2>Support and closing your account</h2>
+<p>For access problems, errors or account deletion, write to {{template "contact"}}. Mention the course and affected profile without sharing passwords or codes. Deleting your account removes the progress associated with it.</p>
+{{end}}

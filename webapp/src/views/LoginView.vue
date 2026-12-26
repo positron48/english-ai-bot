@@ -81,6 +81,7 @@
         <h2>{{ t('welcome.closing') }}</h2>
         <button class="action" @click="open('login')">{{ t('welcome.start') }}<LgIcon name="arrow-right" :s="20" /></button>
       </div>
+      <LegalLinks class="wrap" />
     </footer>
 
     <dialog ref="dialog" :class="panel" :aria-label="dialogTitle" @click.self="close" @close="panel = undefined">
@@ -114,6 +115,7 @@ import { AVAILABLE_LOCALES } from '../i18n'
 import LgLoader from '../components/linglow/LgLoader.vue'
 import LgIcon from '../components/linglow/LgIcon.vue'
 import TrialLesson from '../components/welcome/TrialLesson.vue'
+import LegalLinks from '../components/welcome/LegalLinks.vue'
 import LoginOptions from '../components/welcome/LoginOptions.vue'
 import { proposeGoogleLink, type GoogleProposal } from '../components/welcome/google'
 import { currentUserScope } from '../api/sessionScope'

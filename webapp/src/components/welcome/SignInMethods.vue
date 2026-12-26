@@ -46,6 +46,7 @@
               <GoogleButton link @unlinked="proposal = $event" />
             </template>
             <button type="button" class="link" @click="close">{{ t('common.cancel') }}</button>
+            <LegalLinks google />
           </div>
         </div>
       </dialog>
@@ -62,6 +63,7 @@ import type { MeProfile } from '../../composables/useMe'
 import { allowGooglePopup, takeGoogleLink, type GoogleProposal } from './google'
 import LgIcon from '../linglow/LgIcon.vue'
 import TelegramLogin from './TelegramLogin.vue'
+import LegalLinks from './LegalLinks.vue'
 import GoogleButton from './GoogleButton.vue'
 import './welcome.css'
 
@@ -155,4 +157,10 @@ onMounted(() => {
 .accounts span { color: var(--muted); font-size: 13px; }
 .accounts strong + span { margin-top: 10px; }
 .google-link .action { width: 100%; margin-bottom: 16px; }
+@media (max-height: 640px) {
+  .google-link { padding: 40px 18px 14px; }
+  .google-link p { margin-block: 8px; font-size: 14px; line-height: 1.4; }
+  .accounts { padding: 12px; }
+  .google-link .action { margin-bottom: 10px; }
+}
 </style>

@@ -25,6 +25,8 @@
     ["What language are the explanations in?", "Both courses are for Russian speakers. Translations and explanations are in Russian. You can change the interface language independently."]
   ],
   "closing": "Ready for your first word?",
+  "privacy": "Privacy policy",
+  "terms": "Terms of use",
   "mini": {
     "title": "A morning at the market",
     "label": "Try it without signing in",
@@ -54,6 +56,7 @@
     "createGoogle": "Create a new profile with Google",
     "separate": "A new profile starts without your previous lessons or subscription.",
     "googleLoading": "Loading Google sign-in…",
+    "googleData": "To sign you in, Linglow uses your Google Account ID and verified email address.",
     "googleFailed": "Google is unavailable. Try again or sign in with Telegram.",
     "googleConflict": "This sign-in method is already linked to another profile. Your data is unchanged.",
     "verifyAgain": "Sign-in could not be confirmed. Choose your Google account again.",

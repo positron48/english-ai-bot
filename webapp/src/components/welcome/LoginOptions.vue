@@ -21,6 +21,7 @@
         @unlinked="proposal = $event" />
       <small>{{ a('existingHint') }}</small>
     </template>
+    <LegalLinks google />
   </div>
 </template>
 
@@ -30,6 +31,7 @@ import { useI18n } from 'vue-i18n'
 import { apiClient, ApiError } from '../../api/client'
 import LgIcon from '../linglow/LgIcon.vue'
 import TelegramLogin from './TelegramLogin.vue'
+import LegalLinks from './LegalLinks.vue'
 import GoogleButton from './GoogleButton.vue'
 import { allowGooglePopup, type Approved, type GoogleProposal } from './google'
 
@@ -82,4 +84,12 @@ small { display: block; font-size: 13px; margin-top: 16px; }
 .link { margin-top: 20px; font-size: 15px; }
 button:disabled { opacity: .6; }
 [role="alert"] { color: #983d26; }
+@media (max-height: 640px) {
+  .login-options { padding-block: 14px; }
+  .login-options > img { height: 60px; }
+  p { margin-block: 8px; font-size: 14px; }
+  small { margin-top: 10px; }
+  .action { margin-top: 4px; }
+  .link { margin-top: 14px; }
+}
 </style>

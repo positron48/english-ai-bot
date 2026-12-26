@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="{{.Code}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaef">
+  <title>{{if .IsPrivacy}}{{.Privacy}}{{else}}{{.Terms}}{{end}} · Linglow</title>
+  <link rel="icon" type="image/png" href="/app/icons/linglow-192.png">
+  <style>
+    @font-face { font-family: Inter; src: url(/app/fonts/inter-latin.woff2); font-display: swap; font-weight: 400 700 }
+    @font-face { font-family: Inter; src: url(/app/fonts/inter-cyrillic.woff2); font-display: swap; font-weight: 400 700; unicode-range: U+0400-052F }
+    @font-face { font-family: Lora; src: url(/app/fonts/lora-latin.woff2); font-display: swap; font-weight: 400 700 }
+    @font-face { font-family: Lora; src: url(/app/fonts/lora-cyrillic.woff2); font-display: swap; font-weight: 400 700; unicode-range: U+0400-052F }
+    body { margin: auto; max-width: 46rem; padding: 0 clamp(18px,5vw,56px) 40px; background: #fffaef; color: #203d32; font: 1.02rem/1.7 Inter,system-ui,sans-serif; overflow-wrap: anywhere }
+    header,nav,footer,.brand { display:flex; align-items:center; gap: 6px }
+    header,footer { flex-wrap:wrap; justify-content:space-between; padding:20px 0 }
+    header { border-bottom: 1px solid #d5dac6 }
+    a { color:#346541; text-underline-offset: .19em }
+    .brand,h1,h2 { font-family:Lora,Georgia,serif; font-weight:700; letter-spacing:-.035em; line-height:1.16; text-wrap:balance }
+    .brand { color:inherit; font-size:1.65rem; text-decoration:none }
+    nav a { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; font-size:.875rem; text-decoration:none }
+    nav a[aria-current] { color:#fff; background:#346541 }
+    a:focus-visible { outline:3px solid #bd770a; outline-offset:3px }
+    a:hover { text-decoration:underline }
+    h1 { font-size:clamp(1.6rem,6.6vw,3rem); margin:clamp(32px,7vw,60px) 0 12px; hyphens:auto }
+    time { color:#585f54; font-size:.925rem }
+    h2 { font-size:clamp(1.35rem,4vw,1.65rem); margin:2.1rem 0 .65rem }
+    p { margin:.65rem 0 }
+    footer { border-top: 1px solid #d5dac6; margin-top: 2.4rem; font-size:.925rem }
+    @media print { body { background:white;color:black } nav,footer { display:none } h2 { break-after:avoid } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/app/"><img src="/app/icons/linglow-192.png" width="44" height="44" alt="">Linglow</a>
+    <nav>
+      <a lang="ru" hreflang="ru" aria-label="Русский" href="?lang=ru" {{if eq .Code "ru"}}aria-current="page"{{end}}>RU</a>
+      <a lang="es" hreflang="es" aria-label="Español" href="?lang=es" {{if eq .Code "es"}}aria-current="page"{{end}}>ES</a>
+      <a lang="en" hreflang="en" aria-label="English" href="?lang=en" {{if eq .Code "en"}}aria-current="page"{{end}}>EN</a>
+    </nav>
+  </header>
+  <main>
+    <h1>{{if .IsPrivacy}}{{.Privacy}}{{else}}{{.Terms}}{{end}}</h1>
+    <time datetime="2026-12-26">{{.Updated}}</time>
+    {{if .IsPrivacy}}{{template "privacy" .}}{{else}}{{template "terms" .}}{{end}}
+  </main>
+  <footer>
+    <a href="/app/">Linglow</a>
+    {{if .IsPrivacy}}<a href="/terms?lang={{.Code}}">{{.Terms}}</a>{{else}}<a href="/privacy?lang={{.Code}}">{{.Privacy}}</a>{{end}}
+  </footer>
+</body>
+</html>
+{{define "contact"}}<a href="mailto:positron48@gmail.com">positron48@gmail.com</a>{{end}}

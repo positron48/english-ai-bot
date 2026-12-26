@@ -1,4 +1,4 @@
-const APP_SHELL_CACHE = 'qantrix-app-shell-v11'
+const APP_SHELL_CACHE = 'qantrix-app-shell-v12'
 const ASSET_MANIFEST_URL = '/app/asset-manifest.json'
 const APP_SHELL_URLS = ['/app', '/app/', '/app/manifest.webmanifest', '/app/telegram-web-app.js', '/app/favicon.svg']
 
@@ -43,6 +43,8 @@ self.addEventListener('fetch', (event) => {
   // Keep range requests on the network. A directly opened video must never
   // replace the cached /app/ document used on the next offline launch.
   if (url.pathname.startsWith('/app/tour/')) return
+  // Standalone documents must not overwrite the offline application.
+  if (url.pathname === '/privacy' || url.pathname === '/terms') return
 
   // Admin entry (/app/admin*) is online-only; never cache it as the app shell
   if (url.pathname === '/app/admin' || url.pathname.startsWith('/app/admin/')) return

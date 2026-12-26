@@ -25,6 +25,8 @@
     ["¿En qué idioma están las explicaciones?", "Los cursos están pensados para hablantes de ruso. Las traducciones y explicaciones están en ruso. Puedes cambiar el idioma de la interfaz por separado."]
   ],
   "closing": "¿Empezamos con una palabra?",
+  "privacy": "Política de privacidad",
+  "terms": "Condiciones de uso",
   "mini": {
     "title": "Una mañana en el mercado",
     "label": "Prueba sin registrarte",
@@ -54,6 +56,7 @@
     "createGoogle": "Crear un perfil nuevo con Google",
     "separate": "El perfil nuevo no incluirá tus lecciones anteriores ni tu suscripción.",
     "googleLoading": "Cargando el acceso con Google…",
+    "googleData": "Para iniciar sesión, Linglow usa el ID de tu cuenta de Google y tu correo electrónico verificado.",
     "googleFailed": "Google no responde. Vuelve a intentarlo o entra con Telegram.",
     "googleConflict": "Este método de acceso ya está vinculado a otro perfil. Tus datos no han cambiado.",
     "verifyAgain": "No se pudo confirmar el acceso. Vuelve a elegir tu cuenta de Google.",

@@ -103,6 +103,7 @@ html:has(.welcome dialog[open]), body:has(.welcome dialog[open]) { overflow: hid
 .welcome footer img { width: 126px; }
 .welcome footer .action { margin-left: auto; background: #ffdb83; color: #203d32; flex-shrink: 0; }
 .welcome footer .action:hover { background: #ffecad; }
+.welcome footer .legal-links { justify-content: center; flex-wrap: wrap; gap: 0 28px; margin-top: 24px; padding-top: 16px; border-top: 1px solid #fff9e93d; }
 .welcome dialog { position: fixed; margin: auto; border: 0; width: min(94vw, 1200px); max-width: none; max-height: 94dvh; background: transparent; color: var(--ink); border-radius: 24px; box-shadow: 0 24px 80px #10251844; }
 .welcome dialog::backdrop { background: #05190eca; }
 .welcome dialog .content { background: var(--paper); }

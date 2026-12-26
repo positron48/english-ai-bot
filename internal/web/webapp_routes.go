@@ -16,6 +16,8 @@ var webappFS fs.FS
 
 // setupWebappRoutes configures routes for serving the embedded webapp
 func (r *Router) setupWebappRoutes() {
+	r.mux.HandleFunc("GET /privacy", servePublicDocument)
+	r.mux.HandleFunc("GET /terms", servePublicDocument)
 	r.mux.HandleFunc("/app/manifest.webmanifest", r.handleWebAppManifest)
 	r.mux.HandleFunc("/.well-known/assetlinks.json", r.handleAndroidAssetLinks)
 
