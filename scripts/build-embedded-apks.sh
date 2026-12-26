@@ -27,6 +27,9 @@ mkdir -p "${ROOT_DIR}/dist"
 rm -rf "${ASSETS_DIR}"
 mkdir -p "${ASSETS_DIR}"
 cp -R "${DIST_DIR}/." "${ASSETS_DIR}/"
+# The embedded asset handler cannot serve byte ranges. Leave tour videos and
+# captions to the normal HTTPS handler, keeping the offline app shell small.
+rm -f "${ASSETS_DIR}"/tour/*.mp4 "${ASSETS_DIR}"/tour/*.vtt
 
 # Launcher icon (mipmap/ic_launcher) is committed under src/main/res — no injection needed.
 

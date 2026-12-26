@@ -1,6 +1,6 @@
 const APP_SHELL_CACHE = 'qantrix-app-shell-v11'
 const ASSET_MANIFEST_URL = '/app/asset-manifest.json'
-const APP_SHELL_URLS = ['/app', '/app/', '/app/manifest.webmanifest', '/telegram-web-app.js', '/favicon.svg']
+const APP_SHELL_URLS = ['/app', '/app/', '/app/manifest.webmanifest', '/app/telegram-web-app.js', '/app/favicon.svg']
 
 const cacheURL = async (cache, url) => {
   const response = await fetch(url, { cache: 'no-store' }).catch(() => null)
@@ -40,6 +40,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/')) return
+  // Keep range requests on the network. A directly opened video must never
+  // replace the cached /app/ document used on the next offline launch.
+  if (url.pathname.startsWith('/app/tour/')) return
 
   // Admin entry (/app/admin*) is online-only; never cache it as the app shell
   if (url.pathname === '/app/admin' || url.pathname.startsWith('/app/admin/')) return
@@ -63,8 +66,8 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/app/linglow/') ||
     url.pathname === '/app/manifest.webmanifest' ||
     url.pathname === ASSET_MANIFEST_URL ||
-    url.pathname === '/telegram-web-app.js' ||
-    url.pathname === '/favicon.svg'
+    url.pathname === '/app/telegram-web-app.js' ||
+    url.pathname === '/app/favicon.svg'
   ) {
     event.respondWith(
       caches.match(request).then((cached) => {

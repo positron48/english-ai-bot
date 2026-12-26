@@ -1,501 +1,175 @@
 <template>
-  <div class="login-container">
-    <div class="card login-card">
-      <div class="login-brand">
-        <LgLumi v-if="!isCheckingTelegramAuth" :size="84" pose="welcome" />
-        <div class="login-logo">Linglow</div>
+  <LgLoader v-if="checking" overlay scene="welcome" :label="t('auth.telegramAuthInProgress')" />
+  <main v-else class="welcome">
+    <header class="wrap">
+      <div class="brand">Linglow<LgIcon name="sprout" :s="25" /></div>
+      <nav>
+        <a href="#lesson">{{ t('welcome.demo') }}</a>
+        <a href="#inside">{{ t('welcome.tour') }}</a>
+        <a href="#faq">{{ t('welcome.questions') }}</a>
+      </nav>
+      <div class="account">
+        <label class="locale">
+          <LgIcon name="globe" :s="17" />{{ locale.toUpperCase() }}<LgIcon name="chevron-down" :s="13" />
+          <select v-model="locale" :aria-label="t('common.language')">
+            <option v-for="lang in AVAILABLE_LOCALES" :key="lang.code" :value="lang.code">{{ lang.label }}</option>
+          </select>
+        </label>
+        <button class="login" @click="open('login')">{{ t('welcome.login') }} <LgIcon name="arrow-right" :s="17" /></button>
       </div>
-      <h1 class="login-title">{{ t('auth.loginTitle') }}</h1>
-
-      <!-- Registration hint when login form is shown (no Telegram WebApp or auth failed) -->
-      <div v-if="!isCheckingTelegramAuth" class="register-hint">
-        <p>{{ t('auth.registerInBotMessage') }}</p>
-        <div class="register-bot-lines">
-          <div class="register-bot-line">
-            <a
-              :href="telegramBotUrls.linglow"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="bot-link"
-            >@{{ telegramBotHandles.linglow }}</a>
-          </div>
-        </div>
-      </div>
-      
-      <!-- Show loading indicator while checking Telegram auth -->
-      <LgLoader compact v-if="isCheckingTelegramAuth" scene="welcome" :label="t('auth.telegramAuthInProgress')" />
-      
-      <!-- Show login form only after Telegram auth check is complete -->
-      <template v-else>
-        <div v-if="step === 'username'" class="login-step">
-          <p>{{ t('auth.enterUsername') }}</p>
-          <div class="info-box">
-            <svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="12" y1="16" x2="12" y2="12"/>
-              <line x1="12" y1="8" x2="12.01" y2="8"/>
-            </svg>
-            <div class="info-content">
-              <p class="info-text" v-html="t('auth.usernameHint')"></p>
-            </div>
-          </div>
-          <input
-            ref="usernameInput"
-            v-model="username"
-            type="text"
-            :placeholder="t('auth.usernamePlaceholder')"
-            @blur="username = username.trim()"
-            @keyup.enter="requestOTP"
-          />
-          <button @click="requestOTP" class="btn btn-primary" :disabled="loading">
-            {{ loading ? t('auth.sending') : t('auth.sendOTP') }}
-          </button>
-          <p v-if="error" class="error">{{ error }}</p>
-        </div>
-
-        <div v-if="step === 'otp'" class="login-step">
-          <p>{{ t('auth.enterOTP') }}</p>
-          <div class="otp-input-container">
-            <input
-              v-for="(_digit, index) in otpDigits"
-              :key="index"
-              :ref="(el) => { if (el) otpInputs[index] = el as HTMLInputElement }"
-              v-model="otpDigits[index]"
-              type="text"
-              inputmode="numeric"
-              pattern="[0-9]"
-              maxlength="1"
-              class="otp-digit"
-              @input="handleOTPInput(index, $event)"
-              @keydown="handleOTPKeydown(index, $event)"
-              @paste="handleOTPPaste($event)"
-              @focus="handleOTPFocus(index)"
-            />
-          </div>
-          <button @click="verifyOTP" class="btn btn-primary" :disabled="loading || !isOTPComplete">
-            {{ loading ? t('auth.verifying') : t('auth.verify') }}
-          </button>
-          <button @click="step = 'username'" class="btn btn-secondary">{{ t('common.back') }}</button>
-          <p v-if="error" class="error">{{ error }}</p>
-        </div>
-      </template>
+    </header>
+    <div v-if="miniError" class="notice wrap" role="alert">
+      {{ t('welcome.auth.miniError') }}
+      <button class="link" @click="tryMiniApp">{{ t('common.retry') }}</button>
     </div>
-  </div>
+
+    <section class="hero">
+      <div class="panorama">
+        <img class="coast" :src="'/app/tour/coast.webp'" alt="" fetchpriority="high" />
+        <div class="guide">
+          <i lang="es">¡Hola!</i>
+          <img src="../assets/linglow/art/lumi-map.png" alt="Lumi" />
+        </div>
+      </div>
+      <div class="wrap">
+        <div class="intro">
+          <div class="label"><span></span>{{ t('welcome.languages') }}</div>
+          <h1>{{ t('welcome.heading') }}<br/><em>{{ t('welcome.accent') }}</em></h1>
+          <p>{{ t('welcome.intro') }}</p>
+          <div class="buttons">
+            <button class="action" @click="open('login')">{{ t('welcome.start') }}<LgIcon name="arrow-right" :s="20" /></button>
+            <button class="watch" @click="open('video')">
+              <span><LgIcon name="play" :s="16" /></span>{{ t('welcome.watch') }} <small>0:36</small>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <TrialLesson ref="lesson" @start="open('login')" />
+
+    <section id="inside" class="inside">
+      <div class="wrap">
+        <div>
+          <h2>{{ t('welcome.screens') }}</h2>
+          <div class="tabs" role="group" :aria-label="t('welcome.screens')">
+            <button v-for="([, icon], i) in screens" :key="icon" :aria-pressed="screen === i" @click="screen = i">
+              <span><LgIcon :name="icon" :s="20" />{{ step(i) }}</span>
+              <small v-show="screen === i">{{ step(i, 1) }}</small>
+            </button>
+          </div>
+        </div>
+        <button class="screenshot" :aria-label="t('welcome.preview') + ' · ' + step(screen)" @click="open('image')">
+          <img :src="currentScreen" :alt="step(screen)" loading="lazy" />
+          <span><LgIcon name="maximize-2" :s="18" /></span>
+        </button>
+      </div>
+    </section>
+
+    <section id="faq" class="wrap faq">
+      <h2>{{ t('welcome.questions') }}</h2>
+      <div>
+        <details v-for="(_, i) of tm('welcome.faq')" :key="i">
+          <summary>{{ t('welcome.faq.' + i + '.0') }}<LgIcon name="chevron-down" :s="20" /></summary>
+          <p>{{ t('welcome.faq.' + i + '.1') }}</p>
+        </details>
+      </div>
+    </section>
+    <footer>
+      <div class="wrap">
+        <img src="../assets/linglow/art/lumi-welcome.png" loading="lazy" alt="Lumi" />
+        <h2>{{ t('welcome.closing') }}</h2>
+        <button class="action" @click="open('login')">{{ t('welcome.start') }}<LgIcon name="arrow-right" :s="20" /></button>
+      </div>
+    </footer>
+
+    <dialog ref="dialog" :class="panel" :aria-label="dialogTitle" @click.self="close" @close="panel = undefined">
+      <div class="content">
+        <button class="close" :aria-label="t('common.close')" @click="close"><LgIcon name="x" :s="20" /></button>
+        <LoginOptions v-if="panel === 'login'" @signed-in="signIn" />
+        <img v-if="panel === 'image'" :src="currentScreen" :alt="step(screen, 1)" />
+        <template v-if="panel === 'video'">
+          <video :key="mediaLocale" controls playsinline autoplay :src="'/app/tour/linglow-' + mediaLocale + '.mp4'"
+            :aria-label="dialogTitle" aria-describedby="tour-copy" @error="videoFailed = true">
+            <track kind="captions" :label="mediaLocale.toUpperCase()" :srclang="mediaLocale" :src="'/app/tour/linglow-' + mediaLocale + '.vtt'" />
+          </video>
+          <div class="media-controls">
+            <button v-for="lang in videoLanguages" :key="lang.code" :aria-pressed="mediaLocale === lang.code"
+              @click="mediaLocale = lang.code; videoFailed = false">{{ lang.label }}</button>
+            <a v-if="videoFailed" download :href="'/app/tour/linglow-' + mediaLocale + '.mp4'">MP4 ↓</a>
+          </div>
+          <p id="tour-copy" class="sr-only">{{ screens.map((_, i) => step(i, 1)).join(' ') }}</p>
+        </template>
+      </div>
+    </dialog>
+  </main>
 </template>
 
 <script setup lang="ts">
-import LgLoader from '../components/linglow/LgLoader.vue'
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '../composables/useAuth'
-import { apiClient } from '../api/client'
-import LgLumi from '../components/linglow/LgLumi.vue'
+import { AVAILABLE_LOCALES } from '../i18n'
+import LgLoader from '../components/linglow/LgLoader.vue'
+import LgIcon from '../components/linglow/LgIcon.vue'
+import TrialLesson from '../components/welcome/TrialLesson.vue'
+import LoginOptions from '../components/welcome/LoginOptions.vue'
+import { proposeGoogleLink, type GoogleProposal } from '../components/welcome/google'
+import { currentUserScope } from '../api/sessionScope'
+import '../components/welcome/welcome.css'
 
-const { t } = useI18n()
-
-/** Registration / OTP is tied to the correct bot instance; handles are stable across UI languages. */
-const telegramBotHandles = {
-  linglow: 'linglow_bot',
-} as const
-const telegramBotUrls = {
-  linglow: `https://t.me/${telegramBotHandles.linglow}`,
-} as const
-
+const { t, tm, locale } = useI18n()
 const router = useRouter()
 const { login, tryTelegramAuth } = useAuth()
+const screens = [['journey', 'map-pin'], ['words', 'book'], ['reading', 'book-open'], ['city', 'message-circle']] as const
+const screen = ref(0)
+const step = (i: number, part = 0) => t('welcome.steps.' + i + '.' + part)
+const currentScreen = computed(() => '/app/tour/' + (locale.value === 'ru' ? 'ru' : 'en') + '-' + screens[screen.value][0] + '.webp')
+const videoLanguages = AVAILABLE_LOCALES.filter(lang => lang.code !== 'es')
+const mediaLocale = ref('en')
+const videoFailed = ref(false)
+const dialog = ref<HTMLDialogElement>()
+const lesson = ref<InstanceType<typeof TrialLesson>>()
+type Panel = 'image' | 'video' | 'login'
+const panel = ref<Panel>()
+const dialogTitle = computed(() => panel.value === 'image' ? step(screen.value) : t(panel.value === 'login' ? 'welcome.auth.title' : 'welcome.watch'))
+const checking = ref(Boolean((window as any).Telegram?.WebApp?.initData))
+const miniError = ref(false)
 
-const step = ref<'username' | 'otp'>('username')
-const username = ref('')
-const otpDigits = ref<string[]>(['', '', '', '', '', ''])
-const otpInputs = ref<(HTMLInputElement | null)[]>([])
-const userId = ref('')
-const loading = ref(false)
-const error = ref('')
-const isCheckingTelegramAuth = ref(false)
-
-const usernameInput = ref<HTMLInputElement | null>(null)
-
-const isOTPComplete = computed(() => {
-  return otpDigits.value.every(digit => digit !== '')
-})
-
-onMounted(async () => {
-  // Check if Telegram WebApp is available and try to authenticate
-  const tg = (window as any).Telegram?.WebApp
-  if (tg && tg.initData) {
-    isCheckingTelegramAuth.value = true
-    try {
-      const success = await tryTelegramAuth()
-      if (success) {
-        router.push('/dashboard')
-        return
-      }
-    } catch (err: any) {
-      // Silent fail - show OTP login form
-      error.value = t('auth.telegramAuthFailed')
-    } finally {
-      isCheckingTelegramAuth.value = false
-    }
-  } else {
-    // No Telegram WebApp available, show login form immediately
-    isCheckingTelegramAuth.value = false
-  }
-  
-  // Focus on username input when component is mounted
-  if (step.value === 'username' && !isCheckingTelegramAuth.value) {
-    await nextTick()
-    usernameInput.value?.focus()
-  }
-})
-
-// Watch for step changes to focus on the appropriate input
-watch(step, async (newStep) => {
-  if (isCheckingTelegramAuth.value) {
-    return // Don't focus if we're still checking Telegram auth
-  }
+async function open(mode: Panel) {
+  lesson.value?.stop()
+  mediaLocale.value = locale.value === 'ru' ? 'ru' : 'en'
+  videoFailed.value = false
+  panel.value = mode
   await nextTick()
-  if (newStep === 'username') {
-    usernameInput.value?.focus()
-  } else if (newStep === 'otp') {
-    // Reset OTP digits when switching to OTP step
-    otpDigits.value = ['', '', '', '', '', '']
-    otpInputs.value = []
-    await nextTick()
-    otpInputs.value[0]?.focus()
+  dialog.value?.showModal()
+}
+function close() {
+  dialog.value?.close()
+  panel.value = undefined
+}
+async function signIn(access: string, refresh: string, proposal?: GoogleProposal) {
+  close()
+  checking.value = true
+  await login(access, refresh)
+  if (localStorage.getItem('access_token') !== access) return window.location.reload()
+  if (proposal) {
+    proposeGoogleLink(proposal, currentUserScope())
+    return router.replace('/settings')
   }
-})
-
-// Watch for Telegram auth check completion to focus on input
-watch(isCheckingTelegramAuth, async (isChecking) => {
-  if (!isChecking && step.value === 'username') {
-    await nextTick()
-    usernameInput.value?.focus()
-  }
-})
-
-const requestOTP = async () => {
-  const cleaned = username.value.trim()
-  if (!cleaned) {
-    error.value = t('auth.usernameRequired')
-    return
-  }
-  username.value = cleaned
-
-  loading.value = true
-  error.value = ''
-
+  await router.replace('/dashboard')
+}
+async function tryMiniApp() {
+  checking.value = true
   try {
-    const response = await apiClient.requestOTP(cleaned)
-    userId.value = response.user_id.toString()
-    step.value = 'otp'
-    // Focus will be set automatically by watch on step change
-  } catch (err: any) {
-    error.value = err.message || t('auth.otpSendFailed')
-  } finally {
-    loading.value = false
-  }
-}
-
-const handleOTPInput = (index: number, event: Event) => {
-  const target = event.target as HTMLInputElement
-  const value = target.value
-  
-  // Only allow digits
-  if (value && !/^\d$/.test(value)) {
-    otpDigits.value[index] = ''
-    return
-  }
-  
-  otpDigits.value[index] = value
-  
-  // Move to next field if digit entered
-  if (value && index < 5) {
-    nextTick(() => {
-      otpInputs.value[index + 1]?.focus()
-    })
-  }
-  
-  // Auto-verify when last digit is entered
-  if (value && index === 5 && isOTPComplete.value) {
-    nextTick(() => {
-      verifyOTP()
-    })
-  }
-}
-
-const handleOTPKeydown = (index: number, event: KeyboardEvent) => {
-  if (event.key === 'Backspace') {
-    if (otpDigits.value[index]) {
-      // If current field has value, clear it
-      otpDigits.value[index] = ''
-    } else if (index > 0) {
-      // If current field is empty, go to previous and clear it
-      otpDigits.value[index - 1] = ''
-      nextTick(() => {
-        otpInputs.value[index - 1]?.focus()
-      })
+    if (await tryTelegramAuth()) {
+      await router.replace('/dashboard')
+      return
     }
-    event.preventDefault()
-  } else if (event.key === 'ArrowLeft' && index > 0) {
-    nextTick(() => {
-      otpInputs.value[index - 1]?.focus()
-    })
-  } else if (event.key === 'ArrowRight' && index < 5) {
-    nextTick(() => {
-      otpInputs.value[index + 1]?.focus()
-    })
-  }
+  } catch { /* The browser and code paths remain available. */ }
+  miniError.value = true
+  checking.value = false
 }
-
-const handleOTPPaste = (event: ClipboardEvent) => {
-  event.preventDefault()
-  const pastedData = event.clipboardData?.getData('text') || ''
-  const digits = pastedData.replace(/\D/g, '').slice(0, 6).split('')
-  
-  // Fill digits from current position
-  const startIndex = otpInputs.value.findIndex(input => input === event.target)
-  if (startIndex === -1) return
-  
-  for (let i = 0; i < digits.length && startIndex + i < 6; i++) {
-    otpDigits.value[startIndex + i] = digits[i]
-  }
-  
-  // Focus on the next empty field or last field
-  const nextIndex = Math.min(startIndex + digits.length, 5)
-  nextTick(() => {
-    otpInputs.value[nextIndex]?.focus()
-    if (isOTPComplete.value) {
-      verifyOTP()
-    }
-  })
-}
-
-const handleOTPFocus = (index: number) => {
-  // When focusing on a field, if it's in the middle and has value,
-  // we'll allow overwriting (the input handler will handle it)
-  // Just ensure we're at the right position
-  if (otpDigits.value[index]) {
-    // If field has value, select it for easy overwrite
-    nextTick(() => {
-      otpInputs.value[index]?.select()
-    })
-  }
-}
-
-const verifyOTP = async () => {
-  const code = otpDigits.value.join('')
-  if (!code || code.length !== 6) {
-    error.value = t('auth.otpIncomplete')
-    return
-  }
-
-  loading.value = true
-  error.value = ''
-
-  try {
-    const response = await apiClient.verifyOTP(userId.value, code)
-    login(response.access_token, response.refresh_token)
-    router.push('/dashboard')
-  } catch (err: any) {
-    error.value = err.message || t('auth.otpInvalid')
-    // Clear OTP on error
-    otpDigits.value = ['', '', '', '', '', '']
-    nextTick(() => {
-      otpInputs.value[0]?.focus()
-    })
-  } finally {
-    loading.value = false
-  }
-}
+onMounted(() => { if (checking.value) void tryMiniApp() })
 </script>
-
-<style scoped>
-.login-container {
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 20px;
-  background: var(--bg);
-}
-
-.login-card {
-  max-width: 400px;
-  width: 100%;
-  margin: 40px auto;
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  padding: 24px 20px;
-  box-shadow: var(--shadow-card);
-}
-
-.login-brand {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-
-.login-logo {
-  font-family: 'Lora', serif;
-  font-size: 30px;
-  font-weight: 600;
-  color: var(--salvia);
-  line-height: 1;
-}
-
-.login-step {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.login-title {
-  margin-bottom: 20px;
-  text-align: center;
-  font-family: 'Lora', serif;
-  font-weight: 600;
-  font-size: 22px;
-  color: var(--text);
-}
-
-.info-box {
-  display: flex;
-  gap: 12px;
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  background-color: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  align-items: flex-start;
-}
-
-.info-icon {
-  width: 20px;
-  height: 20px;
-  min-width: 20px;
-  color: var(--salvia);
-  margin-top: 2px;
-  flex-shrink: 0;
-}
-
-.info-content {
-  flex: 1;
-}
-
-.info-text {
-  margin: 0;
-  font-size: 0.875em;
-  line-height: 1.5;
-  color: var(--subtext);
-}
-
-.info-text code {
-  background-color: var(--chip-bg);
-  color: var(--chip-text);
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-family: 'Courier New', monospace;
-  font-size: 0.95em;
-  font-weight: 600;
-}
-
-.register-hint {
-  margin-bottom: 20px;
-  padding: 12px 16px;
-  background-color: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  text-align: center;
-}
-
-.register-hint p {
-  margin: 0 0 8px 0;
-  font-size: 0.9em;
-  color: var(--subtext);
-}
-
-.register-bot-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: center;
-}
-
-.register-bot-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: center;
-  align-items: baseline;
-  font-size: 0.9em;
-}
-
-.register-bot-label {
-  color: var(--subtext);
-}
-
-.register-hint .bot-link {
-  display: inline-block;
-  font-weight: 600;
-  color: var(--salvia);
-  text-decoration: none;
-}
-
-.register-hint .bot-link:hover {
-  text-decoration: underline;
-}
-
-.otp-input-container {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  margin: 20px 0;
-}
-
-.otp-digit {
-  width: 48px;
-  height: 56px;
-  padding: 0;
-  box-sizing: border-box;
-  line-height: 1;
-  text-align: center;
-  font-size: 24px;
-  font-weight: 600;
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  background-color: var(--input-bg);
-  color: var(--text);
-  transition: all 0.2s;
-  appearance: none;
-  -webkit-appearance: none;
-}
-
-.otp-digit:focus {
-  outline: none;
-  border-color: var(--salvia);
-  box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.1);
-}
-
-.otp-digit:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-@media (max-width: 480px) {
-  .otp-digit {
-    width: 40px;
-    height: 48px;
-    font-size: 20px;
-  }
-  
-  .otp-input-container {
-    gap: 6px;
-  }
-}
-</style>
-

@@ -128,6 +128,8 @@ type Router struct {
 	botToken                          string
 	webTrainingHandler                *WebTrainingHandler
 	rateLimiter                       *RateLimiter
+	browserLogins                     *service.BrowserLogins
+	google                            *googleSignIn
 	botCommandService                 *service.BotCommandService
 	pronunciationMediaRouteRegistered bool
 	internalTTSEnabled                bool
@@ -137,9 +139,9 @@ type Router struct {
 	internalServiceTokens             map[string]string
 	// generateTokenPairForRefresh if set is used in handleAuthRefresh instead of auth.GenerateTokenPair (for testing).
 	generateTokenPairForRefresh func(userID, telegramID int64) (access, refresh string, err error)
-	// getOrCreateUserForTelegram if set is used in handleAuthTelegram/handleAuthTelegramUnsafe instead of userRepo.GetOrCreateUser (for testing).
+	// getOrCreateUserForTelegram if set is used in issueTelegramSession instead of userRepo.GetOrCreateUser (for testing).
 	getOrCreateUserForTelegram func(telegramID int64) (*models.User, error)
-	// generateTokenPairForTelegram if set is used in handleAuthTelegram/handleAuthTelegramUnsafe instead of auth.GenerateTokenPair (for testing).
+	// generateTokenPairForTelegram if set is used in issueTelegramSession instead of auth.GenerateTokenPair (for testing).
 	generateTokenPairForTelegram func(userID, telegramID int64) (access, refresh string, err error)
 }
 
@@ -450,6 +452,9 @@ func (r *Router) setupRoutes() {
 	}
 
 	// Auth routes with rate limiting
+	r.setupBrowserLoginRoutes()
+	r.setupGoogleLoginRoutes()
+
 	// POST /auth/telegram - moderate limit per IP
 	telegramPolicy := r.getRateLimitPolicy(
 		r.config.WebApp.RateLimitAuthTelegramPerIP,
@@ -554,6 +559,8 @@ func (r *Router) setupProtectedRoutes() {
 	r.mux.HandleFunc("/api/linglow/activity", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleLinglowActivity)))
 	r.mux.HandleFunc("/api/linglow/stats", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleLinglowStats)))
 	r.mux.HandleFunc("/api/me", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleMe)))
+	r.setupGoogleLinkRoutes(auth)
+	r.setupTelegramLinkRoutes(auth)
 	// Per-screen aggregate endpoints: one round trip that folds together the individual
 	// endpoints each screen used to fan out to (they remain available for other callers).
 	r.mux.HandleFunc("/api/overview/dashboard", appAPIMiddleware.Wrap(auth.RequireAuth(r.handleDashboardOverview)))
@@ -1452,18 +1459,29 @@ func (r *Router) handleAuthTelegram(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	// Get or create user
+	r.issueTelegramSession(w, telegramID, nil)
+}
+
+// Both signed Mini App data and an approved private chat identify the same
+// Telegram account. Only the latter supplies a confirmed username here.
+func (r *Router) issueTelegramSession(w http.ResponseWriter, telegramID int64, username *string) {
 	var user *models.User
+	var err error
 	if r.getOrCreateUserForTelegram != nil {
 		user, err = r.getOrCreateUserForTelegram(telegramID)
 	} else {
 		userRepo := r.userRepo.(*repository.UserRepository)
 		user, err = userRepo.GetOrCreateUser(telegramID)
 	}
-	if err != nil {
+	if err != nil || user == nil {
 		r.logger.Error("failed to get/create user", zap.Error(err))
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
+	}
+	if username != nil && user.TelegramUsername != *username {
+		if err := r.userRepo.(*repository.UserRepository).UpdateUsername(telegramID, *username); err != nil {
+			r.logger.Warn("failed to update Telegram username")
+		}
 	}
 
 	// Generate JWT token pair
@@ -1471,7 +1489,7 @@ func (r *Router) handleAuthTelegram(w http.ResponseWriter, req *http.Request) {
 	if r.generateTokenPairForTelegram != nil {
 		accessToken, refreshToken, err = r.generateTokenPairForTelegram(user.ID, user.TelegramID)
 	} else {
-		accessToken, refreshToken, err = auth.GenerateTokenPair(user.ID, user.TelegramID)
+		accessToken, refreshToken, err = r.getAuthMiddleware().GenerateTokenPair(user.ID, user.TelegramID)
 	}
 	if err != nil {
 		r.logger.Error("failed to generate JWT tokens", zap.Error(err))
@@ -1479,16 +1497,17 @@ func (r *Router) handleAuthTelegram(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	// Return success response with JWT tokens
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	response := map[string]any{
 		"success":       true,
 		"message":       "Authentication successful",
 		"access_token":  accessToken,
 		"refresh_token": refreshToken,
 		"token_type":    "Bearer",
-	})
+	}
+	if username != nil {
+		response["status"] = "approved"
+	}
+	writeJSON(w, response)
 }
 
 // handleAuthTelegramUnsafe rejects the retired unsigned authentication endpoint.

@@ -128,7 +128,7 @@ class ApiClient {
         checkSession()
         this.loadTokens()
         const sentToken = this.accessToken
-        if (sentToken) headers.set('Authorization', `Bearer ${sentToken}`)
+        if (sentToken && !url.startsWith('/auth/')) headers.set('Authorization', `Bearer ${sentToken}`)
         let response = await this.fetch(url, { ...options, body: body as BodyInit | null | undefined, headers })
         checkSession()
         if (response.status === 401 && this.refreshToken && !url.startsWith('/auth/')) {
@@ -181,13 +181,11 @@ class ApiClient {
     return this.requestFormData('/auth/request_otp', form)
   }
 
-  async verifyOTP(userId: string, code: string): Promise<AuthResponse> {
+  verifyOTP(userId: string, code: string): Promise<AuthResponse> {
     const form = new FormData()
     form.append('user_id', userId)
     form.append('code', code)
-    const response = await this.requestFormData<AuthResponse>('/auth/otp', form)
-    this.saveTokens(response.access_token, response.refresh_token)
-    return response
+    return this.requestFormData<AuthResponse>('/auth/otp', form)
   }
 }
 

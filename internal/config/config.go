@@ -294,6 +294,7 @@ type AdminConfig struct {
 // WebAppConfig holds web app configuration
 type WebAppConfig struct {
 	PublicURL                 string `mapstructure:"public_url"`
+	GoogleClientID            string `mapstructure:"google_client_id"`
 	SessionSecret             string `mapstructure:"session_secret"`
 	JWTSecret                 string `mapstructure:"jwt_secret"`
 	ComplaintsServiceToken    string `mapstructure:"complaints_service_token"`
@@ -426,6 +427,7 @@ func Load() (*Config, error) {
 
 	// WebApp defaults
 	viper.SetDefault("webapp.public_url", "")
+	viper.SetDefault("webapp.google_client_id", "")
 	viper.SetDefault("webapp.session_secret", "")
 	viper.SetDefault("webapp.jwt_secret", "")
 	viper.SetDefault("webapp.complaints_service_token", "")
@@ -463,7 +465,7 @@ func Load() (*Config, error) {
 	viper.SetDefault("migration.message", "🔔 Этот бот переехал! Теперь все занятия проходят в новом боте @{{bot_username}} — переходите туда, ваш аккаунт и прогресс уже ждут вас.")
 
 	// Bot message defaults
-	viper.SetDefault("bot.start_message", "👋 Привет! Я Linglow — ваш персональный языковой помощник.\n\n📝 Что я умею:\n• Исправлять ошибки в тексте на изучаемом языке\n• Переводить с русского на изучаемый язык\n• Создавать карточки слов с объяснениями\n\n💡 Как пользоваться:\n• Отправьте текст на изучаемом языке → получите исправления\n• Отправьте русский текст → получите перевод\n• Отправьте одно слово → получите карточку слова\n\n🌐 Сменить язык: /language\n🎓 Полноценные тренировки и уроки — на сайте.\n\nИспользуйте /help для подробной информации.")
+	viper.SetDefault("bot.start_message", "") // Use the localized greeting unless explicitly overridden.
 	viper.SetDefault("bot.help_message", "📚 Помощь по Linglow:\n\n🔤 **Одно слово** → Карточка слова с:\n• Частью речи\n• Транскрипцией\n• Определением на русском\n• Примерами использования\n• Формами слова\n\n📝 **Текст на изучаемом языке** → Исправления:\n• Поиск ошибок (орфография, грамматика, пунктуация)\n• Подробные объяснения\n• Исправленная версия\n\n🇷🇺 **Русский текст** → Перевод:\n• Естественный перевод на изучаемый язык\n• Анализ сложных фраз\n• Сохранение тона и стиля\n\n🔧 **Доступные команды:**\n• /language - Сменить язык курса\n• /help - Показать эту справку\n• /notification [daily|never|N] - Настроить периодичность уведомлений\n\n🎓 Полноценные тренировки и уроки проходят на сайте.\n💬 Просто отправьте текст или слово — я сразу помогу!")
 	viper.SetDefault("bot.unknown_command_message", "❓ Неизвестная команда. Используйте /help для получения информации о возможностях бота.")
 	viper.SetDefault("bot.error_message", "Извините, при обработке сообщения произошла ошибка. Попробуйте позднее.")
@@ -563,6 +565,7 @@ func Load() (*Config, error) {
 	_ = viper.BindEnv("admin.telegram_id", "ADMIN_TELEGRAM_ID")
 	_ = viper.BindEnv("admin.db_query_access", "DB_QUERY_ACCESS")
 	_ = viper.BindEnv("webapp.public_url", "WEBAPP_PUBLIC_URL")
+	_ = viper.BindEnv("webapp.google_client_id", "GOOGLE_CLIENT_ID")
 	_ = viper.BindEnv("webapp.session_secret", "WEBAPP_SESSION_SECRET")
 	_ = viper.BindEnv("webapp.jwt_secret", "WEBAPP_JWT_SECRET")
 	_ = viper.BindEnv("webapp.complaints_service_token", "COMPLAINTS_SERVICE_TOKEN")

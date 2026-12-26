@@ -63,6 +63,15 @@ func (r *Router) setupWebappRoutes() {
 		// IMPORTANT: we can't treat "any dot in URL" as a file extension,
 		// because our SPA route params can contain dots (e.g. sectionId "en.grammar.first_sentences").
 		if hasStaticAssetExtension(path) && path != "/app/" {
+			// Minimal runtime images need not have an OS MIME database.
+			switch strings.ToLower(filepath.Ext(path)) {
+			case ".mp4":
+				w.Header().Set("Content-Type", "video/mp4")
+			case ".mp3":
+				w.Header().Set("Content-Type", "audio/mpeg")
+			case ".vtt":
+				w.Header().Set("Content-Type", "text/vtt; charset=utf-8")
+			}
 			// Strip /app prefix before serving
 			http.StripPrefix("/app", fileServer).ServeHTTP(w, req)
 			return
@@ -81,8 +90,7 @@ func (r *Router) setupWebappRoutes() {
 			return
 		}
 
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(indexData)
+		serveAppEntry(w, indexData)
 	})
 
 	// Root /app path - serve index.html
@@ -94,9 +102,16 @@ func (r *Router) setupWebappRoutes() {
 			return
 		}
 
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(indexData)
+		serveAppEntry(w, indexData)
 	})
+}
+
+func serveAppEntry(w http.ResponseWriter, data []byte) {
+	// Permit the Telegram Web Mini App while preventing unrelated sites
+	// from framing sign-in or account controls.
+	w.Header().Set("Content-Security-Policy", "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Write(data)
 }
 
 func (r *Router) handleWebAppManifest(w http.ResponseWriter, req *http.Request) {
@@ -106,13 +121,21 @@ func (r *Router) handleWebAppManifest(w http.ResponseWriter, req *http.Request) 
 	}
 	name := "Qantrix English"
 	shortName := "English"
-	themeColor := "#f5f5f5"
-	backgroundColor := "#f5f5f5"
-	iconPath := "/app/icons/english-512.png"
-	if strings.EqualFold(r.config.Learning.AppCode, "spanish") || strings.EqualFold(r.config.Learning.TargetLang, "es") {
+	color := "#f5f5f5"
+	icons := []map[string]string{{"src": "/app/icons/english-512.png", "sizes": "512x512", "type": "image/png"}}
+	// Unified Linglow still has a default target language. Its install identity
+	// is shared by all courses, unlike the two legacy single-course hosts.
+	if r.config.Training.MultiCourse || strings.EqualFold(r.config.Learning.AppCode, "linglow") {
+		name, shortName = "Linglow", "Linglow"
+		color = "#F8F1E4"
+		icons = []map[string]string{
+			{"src": "/app/icons/linglow-512.png", "sizes": "512x512", "type": "image/png"},
+			{"src": "/app/icons/linglow-192.png", "sizes": "192x192", "type": "image/png"},
+		}
+	} else if strings.EqualFold(r.config.Learning.AppCode, "spanish") || strings.EqualFold(r.config.Learning.TargetLang, "es") {
 		name = "Qantrix Spanish"
 		shortName = "Spanish"
-		iconPath = "/app/icons/spanish-512.png"
+		icons[0]["src"] = "/app/icons/spanish-512.png"
 	}
 	w.Header().Set("Content-Type", "application/manifest+json; charset=utf-8")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{
@@ -122,15 +145,9 @@ func (r *Router) handleWebAppManifest(w http.ResponseWriter, req *http.Request) 
 		"scope":            "/",
 		"display":          "standalone",
 		"orientation":      "portrait",
-		"theme_color":      themeColor,
-		"background_color": backgroundColor,
-		"icons": []map[string]string{
-			{
-				"src":   iconPath,
-				"sizes": "512x512",
-				"type":  "image/png",
-			},
-		},
+		"theme_color":      color,
+		"background_color": color,
+		"icons":            icons,
 	})
 }
 
@@ -207,6 +224,7 @@ func hasStaticAssetExtension(path string) bool {
 	switch ext {
 	case ".js", ".mjs", ".css", ".map",
 		".ico", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp",
+		".mp4", ".mp3", ".vtt",
 		".txt", ".xml", ".webmanifest", ".json",
 		".woff", ".woff2", ".ttf", ".eot",
 		".html": // static pages bundled under public/ (e.g. grading-preview.html); SPA routes never end in .html

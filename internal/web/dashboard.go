@@ -185,15 +185,7 @@ func (r *Router) dashboardCounts(req *http.Request, userID int64, courseCode str
 	if r.grammarService != nil {
 		stats, err := r.grammarServiceForRequest(req, userID).GetGrammarStatistics(req.Context(), userID)
 		if err == nil {
-			grammarStats = map[string]interface{}{
-				"confirmed_level":             stats.ConfirmedLevel,
-				"course_completion_pct":       stats.CourseCompletionPct,
-				"whole_course_completion_pct": stats.WholeCourseCompletionPct,
-				"average_test_score":          stats.AverageTestScore,
-				"passed_chapters":             stats.PassedChapters,
-				"total_chapters":              stats.TotalChapters,
-				"total_chapters_in_course":    stats.TotalChaptersInCourse,
-			}
+			grammarStats = r.grammarStatsResponse(stats)
 		}
 	}
 

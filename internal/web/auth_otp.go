@@ -71,7 +71,7 @@ func (r *Router) handleAuthRequestOTP(w http.ResponseWriter, req *http.Request) 
 		return
 	}
 
-	if user == nil {
+	if user == nil || user.TelegramID <= 0 {
 		// User not found - return error message
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
@@ -209,7 +209,7 @@ func (r *Router) handleAuthOTP(w http.ResponseWriter, req *http.Request) {
 
 	r.logger.Info("OTP validated successfully", zap.Int64("user_id", userID), zap.Int64("otp_id", otp.ID))
 
-	// Get user to retrieve telegramID for role determination
+	// OTP is a Telegram sign-in method. A Google-only account cannot redeem it.
 	userRepo := r.userRepo.(*repository.UserRepository)
 	user, err := userRepo.GetUserByID(otp.UserID)
 	if err != nil || user == nil {
@@ -219,6 +219,13 @@ func (r *Router) handleAuthOTP(w http.ResponseWriter, req *http.Request) {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error": i18n.T(lang, "errors.internalError"),
 		})
+		return
+	}
+
+	if user.TelegramID <= 0 {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]any{"error": i18n.T(lang, "errors.invalidToken")})
 		return
 	}
 

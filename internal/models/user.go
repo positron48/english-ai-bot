@@ -5,7 +5,7 @@ import "time"
 // User represents a bot user
 type User struct {
 	ID                    int64
-	TelegramID            int64
+	TelegramID            int64 // Zero when no Telegram account is linked (SQL NULL).
 	TelegramUsername      string
 	Timezone              string
 	PreferredTrainingTime string

@@ -1,4 +1,24 @@
 {
+  "firstSteps": {
+    "title": "First steps",
+    "reopen": "Show tips for this course",
+    "hide": "Hide tips. You can reopen them in your profile.",
+    "wordTitle": "Choose your first word",
+    "translation": "“See you at the market.”",
+    "wordHint": "Save a word or type your own below. Then try to recall its meaning on a flashcard.",
+    "wordAction": "Choose a word",
+    "add": "Save {word}",
+    "saved": "Word saved to your dictionary",
+    "practiceTitle": "Remember the translation?",
+    "practiceHint": "Start a practice session and try your first flashcard. Linglow will tell you when it’s time to review.",
+    "practiceAction": "Practise words",
+    "grammarTitle": "Try a grammar lesson",
+    "grammarHint": "Read the explanation, explore the examples and take the quiz at the end of the chapter.",
+    "grammarAction": "Open chapter",
+    "doneTitle": "Your first steps are complete!",
+    "doneHint": "You’ve practised with flashcards and passed a chapter quiz. See how your city is changing.",
+    "doneAction": "View progress"
+  },
   "sessionResult": {
     "stars": "{count} of 3 stars",
     "ratio": "Correct answers: {correct} of {total}",

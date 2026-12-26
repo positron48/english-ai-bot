@@ -1,4 +1,21 @@
 {
+  "browserLink": {
+    "prompt": "Link Telegram to your Linglow profile?\n\nCheck number  {code}\n\nThis Telegram account will be able to access the Linglow profile you opened with Google. Confirm only if you started linking in your own profile on {site} and see the same number there. If someone sent you a link or QR code, cancel.",
+    "approve": "Link Telegram",
+    "expired": "This request has expired. Start linking again in your Linglow profile.",
+    "approved": "One more step. Return to your Linglow profile in the browser, check the Telegram account and confirm the link.",
+    "cancelled": "Telegram linking cancelled."
+  },
+  "browserLogin": {
+    "welcome": "Welcome to Linglow! Pick English or Spanish with /language.\n\nSend a word to save it for practice. Send a sentence for corrections, or write in Russian for a translation.\n\nOpen Linglow for lessons and review. Use /notification to set reminders.",
+    "launch": "Open Linglow",
+    "prompt": "Sign in to Linglow\n\nCheck number  {code}\n\nConfirm only if you started this sign-in on {site} and see the same number in your browser. This gives that browser access to your account. If someone sent you the link, cancel.",
+    "approve": "Confirm sign-in",
+    "cancel": "Cancel",
+    "expired": "This request is no longer available. Start again in your browser.",
+    "approved": "Sign-in approved. Return to the browser tab where you started.",
+    "cancelled": "Sign-in cancelled. This request is closed."
+  },
   "errors": {
     "unauthorized": "Unauthorized",
     "authRequired": "Authentication required. Please provide a valid JWT token in Authorization header.",

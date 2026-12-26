@@ -151,3 +151,16 @@ const languageKey contextKey = "language"
 func WithLanguage(ctx context.Context, lang string) context.Context {
 	return context.WithValue(ctx, languageKey, lang)
 }
+
+// TelegramLanguage handles regional Telegram language tags and retains the
+// existing Russian default for clients that omit the optional language code.
+func TelegramLanguage(code string) string {
+	switch lang, _, _ := strings.Cut(strings.ToLower(code), "-"); lang {
+	case "ru", "":
+		return "ru"
+	case "es":
+		return "es"
+	default:
+		return "en"
+	}
+}

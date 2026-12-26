@@ -93,3 +93,21 @@ func TestHandleDashboard_MethodNotAllowed(t *testing.T) {
 		t.Fatalf("expected 405, got %d", w.Code)
 	}
 }
+
+func TestDashboardPlacementVisibility(t *testing.T) {
+	r, _, userID, done := setupGrammarTest(t)
+	defer done()
+	settings := repository.NewAppSettingsRepository(r.db, r.logger)
+	for _, hidden := range []bool{true, false} {
+		if err := settings.SetBoolSetting("hide_placement_test_button", hidden, userID); err != nil {
+			t.Fatal(err)
+		}
+		result := map[string]interface{}{}
+		req := setUserIDInContext(httptest.NewRequest(http.MethodGet, "/api/dashboard", nil), userID)
+		r.dashboardCounts(req, userID, "", time.Now(), result)
+		stats, _ := result["grammar_stats"].(map[string]interface{})
+		if stats["hide_placement_test_button"] != hidden {
+			t.Fatalf("want placement hidden = %t, got %v", hidden, stats)
+		}
+	}
+}

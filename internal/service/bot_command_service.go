@@ -3,9 +3,11 @@ package service
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strconv"
 	"strings"
 
+	"tgbot-skeleton/internal/i18n"
 	"tgbot-skeleton/internal/models"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
@@ -25,6 +27,7 @@ type BotCommandService struct {
 	logger                *zap.Logger
 	helpMessage           string
 	startMessage          string
+	miniAppURL            string
 	unknownCommandMessage string
 }
 
@@ -44,6 +47,15 @@ func NewBotCommandService(
 		helpMessage:           helpMessage,
 		startMessage:          startMessage,
 		unknownCommandMessage: unknownCommandMessage,
+	}
+}
+
+// SetMiniAppURL uses the same public HTTPS origin as the web app. Embedded
+// Telegram launches get signed initData through the normal Mini App flow.
+func (s *BotCommandService) SetMiniAppURL(site string) {
+	s.miniAppURL = ""
+	if u, err := url.Parse(site); err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil {
+		s.miniAppURL = "https://" + u.Host + "/app/"
 	}
 }
 
@@ -161,15 +173,19 @@ func (s *BotCommandService) handleStart(message *tgbotapi.Message) {
 		}
 	}
 
-	// Use message from config or default
+	lang := i18n.TelegramLanguage(message.From.LanguageCode)
 	startMsg := s.startMessage
 	if startMsg == "" {
-		startMsg = "🤖 Привет! Я бот для изучения английского языка.\n\n" +
-			"💡 Я буду отправлять вам уведомления о карточках, которые нужно повторить.\n\n" +
-			"Используйте /help для получения дополнительной информации."
+		startMsg = i18n.T(lang, "browserLogin.welcome")
 	}
-
 	msg := tgbotapi.NewMessage(message.Chat.ID, startMsg)
+	if s.miniAppURL != "" && message.Chat.IsPrivate() && message.Chat.ID == message.From.ID {
+		// The pinned Telegram client predates inline web_app buttons.
+		msg.ReplyMarkup = map[string]any{"inline_keyboard": [][]map[string]any{{{
+			"text":    i18n.T(lang, "browserLogin.launch"),
+			"web_app": map[string]string{"url": s.miniAppURL},
+		}}}}
+	}
 	if _, err := s.bot.Send(msg); err != nil {
 		s.logger.Error("failed to send start message", zap.Error(err))
 	}

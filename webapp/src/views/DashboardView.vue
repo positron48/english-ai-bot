@@ -21,7 +21,14 @@
 
     <div v-else class="dashboard-content">
       <p v-if="refreshing" class="lg-cache-refresh-hint">{{ t('common.updating') }}</p>
-      <LgWordLookup />
+      <FirstSteps
+        v-if="firstSteps?.course === currentCourseCode && !offlineDashboard"
+        :key="currentCourseCode"
+        :progress="firstSteps"
+        :chapter="lastGrammarChapter"
+        @add="wordLookup?.showSuggestedWord($event)"
+      />
+      <LgWordLookup ref="wordLookup" />
       <!-- Ciudad Luminaria card -->
       <router-link to="/city" class="lg-city-card">
         <div class="lg-city-card-bg" />
@@ -235,6 +242,8 @@ import LgLumiFact from '../components/linglow/LgLumiFact.vue'
 import LgStreakBadge from '../components/linglow/LgStreakBadge.vue'
 import LgCourseSwitcher from '../components/linglow/LgCourseSwitcher.vue'
 import LgWordLookup from '../components/linglow/LgWordLookup.vue'
+import FirstSteps from '../components/FirstSteps.vue'
+import { firstStepsProgress, type FirstStepsProgress } from '../utils/firstSteps'
 import LgActivityIcon from '../components/linglow/LgActivityIcon.vue'
 import { useStats } from '../composables/useStats'
 import { useGrammarContinueChapter } from '../composables/useGrammarContinueChapter'
@@ -354,15 +363,18 @@ const stats = ref<DashboardStats>({
 })
 
 const offlineDashboard = ref(false)
+const firstSteps = ref<FirstStepsProgress | null>(null)
+const wordLookup = ref<InstanceType<typeof LgWordLookup> | null>(null)
 
 function applyDashboardOverview(ov: any) {
+  firstSteps.value = firstStepsProgress(ov, currentCourseCode.value)
   const data = ov?.dashboard || ov || {}
   dailyJourneyAvailability.value = ov?.daily_journey?.enabled === true
   dailyJourneyCourse.value = ov?.daily_journey?.courseCode || ''
   dailyJourney.value = dailyJourneyEnabled.value ? ov.daily_journey.journey || null : null
   if (ov?.progress) linglowProgress.value = ov.progress
   if (ov?.daily_route) dailyToday.value = ov.daily_route.today || null
-  if ('continue_chapter' in (ov || {})) applyContinueChapter(ov.continue_chapter)
+  applyContinueChapter(ov?.continue_chapter)
   if ('sentence_today' in (ov || {})) applySentenceToday(ov.sentence_today)
   stats.value = {
     dueCount: data.due_count || 0,

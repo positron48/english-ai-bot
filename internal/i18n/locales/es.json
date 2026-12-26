@@ -1,4 +1,21 @@
 {
+  "browserLink": {
+    "prompt": "¿Vincular Telegram a tu perfil de Linglow?\n\nNúmero de solicitud  {code}\n\nCon esta cuenta de Telegram podrás acceder al perfil de Linglow que abriste con Google. Confirma solo si has iniciado la vinculación en tu propio perfil en {site} y ves allí el mismo número. Si alguien te ha enviado un enlace o un código QR, cancela la solicitud.",
+    "approve": "Vincular Telegram",
+    "expired": "Esta solicitud ha caducado. Vuelve a iniciar la vinculación desde tu perfil de Linglow.",
+    "approved": "Queda un paso. Vuelve a tu perfil de Linglow en el navegador, revisa la cuenta de Telegram y confirma la vinculación.",
+    "cancelled": "Vinculación de Telegram cancelada."
+  },
+  "browserLogin": {
+    "welcome": "¡Hola! En Linglow puedes aprender inglés o español. Elige el idioma con /language.\n\nEnvíame una palabra para practicarla o una frase para corregirla. Si escribes en ruso, te daré la traducción.\n\nAbre Linglow para estudiar y repasar. Configura los recordatorios con /notification.",
+    "launch": "Abrir Linglow",
+    "prompt": "Iniciar sesión en Linglow\n\nNúmero de solicitud  {code}\n\nConfirma solo si has iniciado el acceso en {site} y ves el mismo número en tu navegador. Ese navegador tendrá acceso a tu cuenta. Si alguien te ha enviado el enlace, cancela la solicitud.",
+    "approve": "Confirmar acceso",
+    "cancel": "Cancelar",
+    "expired": "Esta solicitud ya no es válida. Vuelve a iniciar sesión desde el navegador.",
+    "approved": "Acceso confirmado. Vuelve a la pestaña donde iniciaste sesión.",
+    "cancelled": "Acceso cancelado. La solicitud ya no es válida."
+  },
   "errors": {
     "unauthorized": "No autorizado",
     "authRequired": "Se requiere autenticación. Proporcione un token JWT válido en el encabezado Authorization.",

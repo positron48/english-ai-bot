@@ -60,7 +60,20 @@
           <option v-for="c in courses" :key="c.code" :value="c.code">{{ c.title }}</option>
         </select>
       </div>
+      <router-link class="prf-row prf-guide" to="/dashboard?guide=1">
+        <LgIcon name="sprout" :s="20" c="var(--chip-text)" aria-hidden="true" />
+        <span class="prf-row-info">
+          <span class="prf-row-label">{{ t('firstSteps.title') }}</span>
+          <span class="prf-row-sub">{{ t('firstSteps.reopen') }}</span>
+        </span>
+        <LgIcon name="chevron-right" :s="18" c="var(--subtext)" aria-hidden="true" />
+      </router-link>
     </div>
+
+    <template v-if="profile && (profile.google_enabled || profile.google_email)">
+      <div class="prf-section-title">{{ t('welcome.auth.methods') }}</div>
+      <SignInMethods :key="profile.id" :profile="profile" @refresh="loadProfile" />
+    </template>
 
     <!-- TRAINING SECTION -->
     <div class="prf-section-title">{{ t('settings.training') }}</div>
@@ -231,8 +244,8 @@
     </div>
 
     <!-- NOTIFICATIONS -->
-    <div class="prf-section-title">{{ t('settings.notifications') }}</div>
-    <div class="prf-section-card">
+    <div v-if="profile?.telegram_id" class="prf-section-title">{{ t('settings.notifications') }}</div>
+    <div v-if="profile?.telegram_id" class="prf-section-card">
       <div class="prf-row prf-row--col">
         <div class="prf-row-head">
           <div class="prf-row-info">
@@ -312,6 +325,8 @@ import LgLumi from '../components/linglow/LgLumi.vue'
 import { useStats } from '../composables/useStats'
 import { isEmbeddedAndroidApp } from '../utils/runtime'
 import { useAppUpdate } from '../composables/useAppUpdate'
+import SignInMethods from '../components/welcome/SignInMethods.vue'
+import { useMe, type MeProfile } from '../composables/useMe'
 
 const { t } = useI18n()
 const { currentLocale, setLocale } = useLocale()
@@ -329,18 +344,20 @@ const {
 } = useAppUpdate()
 const handleCheckForUpdates = () => checkForUpdate({ manual: true })
 
-const meUsername = ref('')
+const { ensureMe } = useMe()
+const profile = ref<MeProfile | null>(null)
+async function loadProfile() {
+  const updated = await ensureMe(true)
+  if (updated) profile.value = updated
+}
 const confirmedLevel = ref('')
-const displayName = computed(() => meUsername.value || 'Linglow')
+const displayName = computed(() => profile.value?.telegram_username || profile.value?.google_email || 'Linglow')
 
 onMounted(async () => {
   if (isEmbedded && !currentVersion.value) {
     currentVersion.value = (window as any).QantrixAndroid?.getAppVersion?.() || ''
   }
-  try {
-    const me: any = await apiClient.request('/api/me')
-    meUsername.value = me?.telegram_username || ''
-  } catch { /* ignore */ }
+  await loadProfile()
   try {
     const dash: any = await apiClient.request('/api/dashboard')
     confirmedLevel.value = dash?.grammar_stats?.confirmed_level || ''
@@ -360,7 +377,8 @@ const selectedTheme = ref<'light' | 'dark'>('light')
 const selectedSoundTheme = ref('tick')
 const soundThemes = ref(getThemes())
 const previewing = ref(false)
-const isTelegramMiniApp = ref(!!(window as any).Telegram?.WebApp)
+// The bundled Telegram SDK exposes WebApp in ordinary browsers too.
+const isTelegramMiniApp = !!(window as any).Telegram?.WebApp?.initData
 
 const notificationFrequency = ref('daily')
 const customDays = ref(3)
@@ -716,7 +734,8 @@ const handleLogout = () => {
   border: 2px solid var(--salvia);
   display: flex; align-items: center; justify-content: center;
 }
-.prf-user-name { font-family: 'Lora', serif; font-size: 20px; color: var(--text); }
+.prf-user-info { min-width: 0; }
+.prf-user-name { font-family: 'Lora', serif; font-size: 20px; color: var(--text); overflow-wrap: anywhere; }
 .prf-user-sub { font-family: 'Inter', sans-serif; font-size: 13px; color: var(--subtext); margin: 2px 0; }
 .prf-chips { display: flex; gap: 8px; margin-top: 4px; }
 .prf-chip {
@@ -745,6 +764,8 @@ const handleLogout = () => {
   border-bottom: 1px solid var(--border);
 }
 .prf-row:last-child { border-bottom: none; }
+.prf-guide { text-decoration: none; }
+.prf-guide:hover, .prf-guide:focus-visible { background: var(--chip-bg); }
 .prf-row--col { flex-direction: column; align-items: flex-start; }
 .prf-row-head { display: flex; align-items: center; gap: 12px; width: 100%; }
 .prf-row-icon { font-size: 18px; flex-shrink: 0; width: 22px; text-align: center; }

@@ -272,3 +272,36 @@ func TestSetupWebappRoutes_EmbeddedFS_StaticAssetNotFound_Coverage(t *testing.T)
 		t.Errorf("expected 404 for missing asset, got %d", w.Code)
 	}
 }
+
+func TestPublicTourRange(t *testing.T) {
+	saved := webappFS
+	defer func() { webappFS = saved }()
+	webappFS = fstest.MapFS{
+		"dist/index.html":          {Data: []byte("shell")},
+		"dist/tour/linglow-ru.vtt": {Data: []byte("0123456789")},
+		"dist/tour/linglow-ru.mp4": {Data: []byte("0123456789")},
+		"dist/tour/market.mp3":     {Data: []byte("0123456789")},
+	}
+	r := &Router{mux: http.NewServeMux(), logger: zap.NewNop(), config: &config.Config{}}
+	r.setupWebappRoutes()
+	for _, path := range []string{"/app", "/app/login"} {
+		w := httptest.NewRecorder()
+		r.mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+		if w.Header().Get("Content-Security-Policy") == "" || w.Body.String() != "shell" {
+			t.Fatalf("missing protected shell for %s", path)
+		}
+	}
+	for path, mime := range map[string]string{
+		"/app/tour/linglow-ru.mp4": "video/mp4",
+		"/app/tour/linglow-ru.vtt": "text/vtt; charset=utf-8",
+		"/app/tour/market.mp3":     "audio/mpeg",
+	} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set("Range", "bytes=3-5")
+		w := httptest.NewRecorder()
+		r.mux.ServeHTTP(w, req)
+		if w.Code != http.StatusPartialContent || w.Header().Get("Content-Type") != mime || w.Body.String() != "345" {
+			t.Fatalf("%s: %d %v %s", path, w.Code, w.Header(), w.Body)
+		}
+	}
+}

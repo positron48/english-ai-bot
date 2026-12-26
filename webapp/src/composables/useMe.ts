@@ -6,6 +6,8 @@ export interface MeProfile {
   id: number
   telegram_id: number
   telegram_username: string
+  google_email?: string
+  google_enabled?: boolean
   created_at: string
   subscription_tier: string
   features: Record<string, boolean>

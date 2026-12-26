@@ -65,7 +65,8 @@ func (r *WebOTPRepository) GenerateOTP(userID int64, ttl time.Duration) (string,
 
 	// Format time as UTC string
 	expiresAtStr := otp.ExpiresAt.Format("2006-01-02 15:04:05")
-	query := `INSERT INTO web_otps (user_id, code_hash, expires_at) VALUES (?, ?, ?)`
+	query := `INSERT INTO web_otps (user_id, code_hash, expires_at)
+	          SELECT id, $2, $3 FROM users WHERE id = $1 AND telegram_id > 0`
 	id, err := database.InsertAndReturnID(r.db, query, otp.UserID, otp.CodeHash, expiresAtStr)
 	if err != nil {
 		return "", nil, fmt.Errorf("failed to create OTP: %w", err)
@@ -85,8 +86,7 @@ func (r *WebOTPRepository) ValidateOTP(userID int64, code string) (*WebOTP, erro
 
 	r.logger.Debug("validating OTP",
 		zap.Int64("user_id", userID),
-		zap.String("code_length", fmt.Sprintf("%d", len(code))),
-		zap.String("code_hash", codeHash))
+		zap.Int("code_length", len(code)))
 
 	query := `SELECT id, user_id, code_hash, expires_at, consumed_at, created_at
 			  FROM web_otps 
@@ -107,8 +107,7 @@ func (r *WebOTPRepository) ValidateOTP(userID int64, code string) (*WebOTP, erro
 
 	if err == sql.ErrNoRows {
 		r.logger.Debug("OTP not found in database",
-			zap.Int64("user_id", userID),
-			zap.String("code_hash", codeHash))
+			zap.Int64("user_id", userID))
 		// Check if there are any OTPs for this user (for debugging)
 		var count int
 		countQuery := `SELECT COUNT(*) FROM web_otps WHERE user_id = ? AND consumed_at IS NULL`
@@ -174,11 +173,15 @@ func (r *WebOTPRepository) ValidateOTP(userID int64, code string) (*WebOTP, erro
 		return nil, fmt.Errorf("OTP expired")
 	}
 
-	// Mark as consumed
-	query = `UPDATE web_otps SET consumed_at = CURRENT_TIMESTAMP WHERE id = ?`
-	_, err = r.db.Exec(query, otp.ID)
+	// Only the first verifier can claim a code, even when two requests
+	// read the same row before either has marked it as consumed.
+	query = `UPDATE web_otps SET consumed_at = CURRENT_TIMESTAMP WHERE id = ? AND consumed_at IS NULL`
+	result, err := r.db.Exec(query, otp.ID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to mark OTP as consumed: %w", err)
+	}
+	if n, err := result.RowsAffected(); err != nil || n != 1 {
+		return nil, fmt.Errorf("invalid OTP code")
 	}
 
 	return &otp, nil

@@ -43,6 +43,7 @@ import { useDialog } from './composables/useDialog'
 import { useLocale } from './composables/useLocale'
 import { useLearningConfig } from './composables/useLearningConfig'
 import { isEmbeddedAndroidApp } from './utils/runtime'
+import { initOfflineSyncRunner } from './api/offlineSyncRunner'
 import { useAppUpdate } from './composables/useAppUpdate'
 import AlertModal from './components/AlertModal.vue'
 import ConfirmModal from './components/ConfirmModal.vue'
@@ -149,7 +150,7 @@ const recheckConnectivity = async () => {
 }
 
 const updateThemeMetaColor = () => {
-  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#F8F1E4'
+  const bg = route.name === 'Login' ? '#fffaef' : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#F8F1E4'
   let meta = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null
   if (!meta) {
     meta = document.createElement('meta')
@@ -163,15 +164,25 @@ const updateThemeMetaColor = () => {
 }
 
 const updateDocumentTitle = () => {
+  document.documentElement.lang = currentLocale.value
+  if (route.name === 'Login') {
+    document.title = t('welcome.meta')
+    return
+  }
   const tl = currentCourse.value?.target_language ?? learning.value?.target_lang ?? 'en'
   document.title = t(tl === 'es' ? 'app.titleEsInstance' : 'app.titleEnInstance')
 }
 
-watch([currentCourse, learning, currentLocale], updateDocumentTitle, { deep: true, immediate: true })
+watch([currentCourse, learning, currentLocale, () => route.name], updateDocumentTitle, { deep: true, immediate: true })
 
 onMounted(() => {
-  ensureLearningLoaded()
-  const tg = (window as any).Telegram?.WebApp
+  // Wait for the selected account before replaying its pending exercises.
+  if (isAuthenticated.value) {
+    initOfflineSyncRunner()
+    void ensureLearningLoaded()
+  } else {
+    watch(isAuthenticated, () => initOfflineSyncRunner(), { once: true })
+  }
 
   window.addEventListener('offline', handleOffline)
   window.addEventListener('online', handleOnline)
@@ -190,15 +201,6 @@ onMounted(() => {
   if (isEmbeddedAndroidApp()) {
     checkForUpdate({ manual: false })
   }
-
-  // Check auth status after a delay
-  setTimeout(() => {
-    if (!isAuthenticated.value && route.path !== '/login') {
-      if (tg) {
-        authError.value = t('auth.telegramAuthFailed')
-      }
-    }
-  }, 3000)
 })
 
 onUnmounted(() => {
@@ -210,7 +212,7 @@ onUnmounted(() => {
   hideNetworkToast()
 })
 
-watch(theme, () => setTimeout(updateThemeMetaColor, 0), { immediate: true })
+watch([theme, () => route.name], () => setTimeout(updateThemeMetaColor, 0), { immediate: true })
 
 // Watch route changes
 watch(() => route.path, (newPath) => {
@@ -222,6 +224,7 @@ watch(() => route.path, (newPath) => {
 // Watch auth status
 watch(() => isAuthenticated.value, (newValue) => {
   if (newValue) {
+    void ensureLearningLoaded()
     authError.value = null
   }
 })

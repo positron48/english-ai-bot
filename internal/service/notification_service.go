@@ -173,6 +173,9 @@ func (s *NotificationService) checkAndSendNotifications() {
 
 // sendNotificationIfNeeded sends a notification to a user if conditions are met
 func (s *NotificationService) sendNotificationIfNeeded(user *models.User, userNow time.Time) error {
+	if user.TelegramID <= 0 {
+		return nil
+	}
 	localDate := userNow.Format("2006-01-02")
 
 	// Parse user settings to check notification frequency

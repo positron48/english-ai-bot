@@ -36,7 +36,7 @@
           <span v-if="masteryLevel">{{ t(`vocab.${masteryLevel}`) }}</span>
         </div>
       </div>
-      <button type="button" class="btn-close" @click="onCloseClick">&times;</button>
+      <button type="button" class="btn-close" :aria-label="t('common.close')" @click="onCloseClick">&times;</button>
     </div>
 
     <LgLumiCardLoading v-if="cardsLoading" scene="search" :message="t('vocab.loadingCards')" />
@@ -55,7 +55,7 @@
               {{ senseGroup.meaning_target || senseGroup.meaning_en }}
             </div>
             <div v-if="senseGroup.example_target || senseGroup.example_en" class="example">
-              <strong>{{ t('vocab.example') }}:</strong> {{ senseGroup.example_target || senseGroup.example_en }}
+              <strong>{{ t('vocab.example') }}</strong> {{ senseGroup.example_target || senseGroup.example_en }}
             </div>
           </div>
         </div>
@@ -111,7 +111,8 @@
       </div>
     </div>
 
-    <div v-if="!formOnly" class="modal-footer">
+    <div v-if="!formOnly" class="modal-footer" :class="{ 'has-primary-action': !!$slots.primaryAction }">
+      <slot name="primaryAction" />
       <div class="footer-actions">
         <button v-if="hasUserCards" type="button" class="btn btn-primary" :disabled="processingAction" @click="markKnown">
           {{ t('vocab.moveToKnown') }}
@@ -498,6 +499,7 @@ const deleteWord = async () => {
 
 .word-header-info {
   flex: 1;
+  min-width: 0;
 }
 
 .word-title-row {
@@ -612,6 +614,25 @@ const deleteWord = async () => {
   gap: 12px;
   justify-content: flex-end;
   flex-wrap: wrap;
+}
+
+.has-primary-action .footer-actions {
+  justify-content: space-between;
+  margin-top: 12px;
+  gap: 2px 12px;
+}
+
+.has-primary-action .footer-actions .btn {
+  color: var(--subtext);
+  font-size: 13px;
+  font-weight: 500;
+  background: none;
+  box-shadow: none;
+  border: none;
+  padding: 8px 0;
+  min-height: 40px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .modal-nested {
@@ -776,7 +797,7 @@ const deleteWord = async () => {
 
 .word-ru {
   font-weight: 600;
-  color: var(--color-primary);
+  color: var(--chip-text, var(--color-primary));
 }
 
 .pos-badge {
@@ -853,8 +874,7 @@ const deleteWord = async () => {
 
 @media (max-width: 768px) {
   .word-summary {
-    flex-direction: column;
-    gap: 4px;
+    gap: 4px 10px;
   }
 }
 </style>

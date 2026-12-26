@@ -13,7 +13,7 @@ import (
 // IsSuperAdmin checks if the current user is the super admin from .env
 func (r *Router) IsSuperAdmin(ctx context.Context) bool {
 	userID := getUserIDFromContext(ctx)
-	if userID == 0 {
+	if userID == 0 || r.config == nil || r.config.Admin.TelegramID <= 0 {
 		return false
 	}
 
@@ -33,7 +33,7 @@ func (r *Router) IsSuperAdmin(ctx context.Context) bool {
 	}
 
 	// Check if telegram ID matches admin config
-	return int64(r.config.Admin.TelegramID) == user.TelegramID
+	return user.TelegramID > 0 && user.TelegramID == r.config.Admin.TelegramID
 }
 
 // getUserPermissionsFromDB calculates user permissions from their categories

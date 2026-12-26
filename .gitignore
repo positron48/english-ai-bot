@@ -136,3 +136,8 @@ temp/
 # Database
 data/
 data.db
+
+# Local-only sources and renders for the public tour
+.local/tour-work/
+.local/tour-frames/
+.local/tour-tools/

@@ -2,6 +2,9 @@ import { createI18n } from 'vue-i18n'
 import en from './locales/en.json'
 import ru from './locales/ru.json'
 import es from './locales/es.json'
+import welcomeRu from './locales/welcome.ru.json'
+import welcomeEn from './locales/welcome.en.json'
+import welcomeEs from './locales/welcome.es.json'
 
 export type SupportedLocale = 'en' | 'ru' | 'es'
 
@@ -13,9 +16,9 @@ export const AVAILABLE_LOCALES: { code: SupportedLocale; label: string }[] = [
 ]
 
 const messages = {
-  en,
-  ru,
-  es,
+  en: { ...en, welcome: welcomeEn },
+  ru: { ...ru, welcome: welcomeRu },
+  es: { ...es, welcome: welcomeEs },
 }
 
 // Detect browser locale

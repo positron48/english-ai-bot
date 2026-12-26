@@ -21,13 +21,27 @@ function worker() {
 }
 
 describe('on-demand service worker assets', () => {
+  it.each([
+    ['linglow-en.mp4', 'navigate'],
+    ['linglow-ru.mp4', 'no-cors'],
+    ['ru-city.webp', 'navigate'],
+  ])('leaves tour media to the browser (%s, %s)', (file, mode) => {
+    const { handlers, fetch, cache } = worker()
+    const request = { method: 'GET', url: 'https://example.com/app/tour/' + file, mode }
+    const respondWith = vi.fn()
+    handlers.fetch({ request, respondWith })
+    expect(respondWith).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+    expect(cache.put).not.toHaveBeenCalled()
+  })
+
   it('installs only the shell and does not warm the entire asset manifest', async () => {
     const { handlers, fetch } = worker()
     let completion!: Promise<void>
     handlers.install({ waitUntil: (p: Promise<void>) => { completion = p } })
     await completion
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([
-      '/app', '/app/', '/app/manifest.webmanifest', '/telegram-web-app.js', '/favicon.svg',
+      '/app', '/app/', '/app/manifest.webmanifest', '/app/telegram-web-app.js', '/app/favicon.svg',
     ])
     fetch.mockClear()
     handlers.activate({ waitUntil: (p: Promise<void>) => { completion = p } })

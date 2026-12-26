@@ -525,6 +525,12 @@ func New(cfg *config.Config, log *zap.Logger) (*Bot, error) {
 		cbService,
 	)
 	webRouter.SetDependencies(userRepo, wordService, aiService, bot, cfg.Telegram.Token)
+	// Only getUpdates comes from the authenticated Telegram API. Never trust
+	// unsigned webhook requests to grant a browser session.
+	if bot != nil && !cfg.Telegram.WebhookEnable && !cfg.Migration.Enabled {
+		handler.browserLogins = service.NewBrowserLogins()
+		webRouter.SetBrowserLogins(handler.browserLogins)
+	}
 	webRouter.SetCourseMapCache(courseMapCache)
 	webRouter.SetOTPRepo(otpRepo)
 	webRouter.SetGrammarService(grammarService)

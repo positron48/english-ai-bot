@@ -1,4 +1,24 @@
 {
+  "firstSteps": {
+    "title": "Primeros pasos",
+    "reopen": "Ver los consejos para este curso",
+    "hide": "Ocultar los consejos. Puedes volver a verlos en tu perfil.",
+    "wordTitle": "Elige tu primera palabra",
+    "translation": "«Nos vemos en el mercado».",
+    "wordHint": "Guarda una palabra o escribe otra abajo. Luego intenta recordar su significado con una tarjeta.",
+    "wordAction": "Elegir una palabra",
+    "add": "Guardar {word}",
+    "saved": "Palabra guardada en tu diccionario",
+    "practiceTitle": "¿Recuerdas la traducción?",
+    "practiceHint": "Empieza a practicar y responde a la primera tarjeta. Linglow te avisará cuando toque repasar.",
+    "practiceAction": "Practicar palabras",
+    "grammarTitle": "Prueba una lección de gramática",
+    "grammarHint": "Lee la explicación, fíjate en los ejemplos y haz la prueba al final del capítulo.",
+    "grammarAction": "Abrir capítulo",
+    "doneTitle": "¡Ya has dado tus primeros pasos!",
+    "doneHint": "Has practicado con tarjetas y superado la prueba de un capítulo. Descubre cómo cambia tu ciudad.",
+    "doneAction": "Ver mi progreso"
+  },
   "sessionResult": {
     "stars": "{count} de 3 estrellas",
     "ratio": "Respuestas correctas: {correct} de {total}",

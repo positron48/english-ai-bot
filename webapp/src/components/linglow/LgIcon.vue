@@ -149,6 +149,19 @@
     <template v-else-if="name === 'hash'">
       <path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" :stroke="c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
     </template>
+    <template v-else-if="name === 'play'">
+      <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" :fill="c" />
+    </template>
+    <template v-else-if="name === 'globe'">
+      <circle cx="12" cy="12" r="10" :stroke="c" stroke-width="2" />
+      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20" :stroke="c" stroke-width="2" />
+    </template>
+    <template v-else-if="name === 'arrow-right'">
+      <path d="M5 12h14M12 5l7 7-7 7" :stroke="c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    </template>
+    <template v-else-if="name === 'maximize-2'">
+      <path d="M15 3h6v6M21 3l-7 7M3 21l7-7M9 21H3v-6" :stroke="c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    </template>
   </svg>
 </template>
 

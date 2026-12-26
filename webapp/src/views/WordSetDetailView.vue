@@ -120,6 +120,7 @@ import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { apiClient } from '../api/client'
+import { emitAppDataEvent } from '../api/cacheInvalidation'
 import { showAlert } from '../composables/useDialog'
 import { useAudio } from '../composables/useAudio'
 import Icon from '../components/Icon.vue'
@@ -339,6 +340,7 @@ const markKnown = async () => {
       body: JSON.stringify({ word_card_id: selectedWord.value.word_card_id })
     })
     
+    emitAppDataEvent('word-set-updated', daily.context.value?.courseCode)
     // Update word status in the list
     const wordIndex = words.value.findIndex(w => w.word_card_id === selectedWord.value!.word_card_id)
     if (wordIndex !== -1) {
@@ -371,6 +373,7 @@ const markLearn = async () => {
       body: JSON.stringify({ word_card_id: selectedWord.value.word_card_id })
     })
     
+    emitAppDataEvent('word-set-updated', daily.context.value?.courseCode)
     // Update word status in the list
     const wordIndex = words.value.findIndex(w => w.word_card_id === selectedWord.value!.word_card_id)
     if (wordIndex !== -1) {

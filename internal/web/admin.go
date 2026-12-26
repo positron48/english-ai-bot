@@ -1454,7 +1454,7 @@ func (r *Router) handleAdminUsers(w http.ResponseWriter, req *http.Request) {
 
 	// The administrator's selected language also scopes every placement action.
 	grammarService := r.grammarServiceForRequest(req, getUserIDFromContext(req.Context()))
-	query := `SELECT id, telegram_id, COALESCE(telegram_username, ''),
+	query := `SELECT id, COALESCE(telegram_id, 0), COALESCE(telegram_username, ''),
 		COALESCE(subscription_tier, 'free'), COALESCE(CAST(created_at AS TEXT), '')
 		FROM users ORDER BY id`
 	rows, err := r.db.QueryContext(req.Context(), query)

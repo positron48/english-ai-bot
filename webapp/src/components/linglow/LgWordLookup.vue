@@ -10,6 +10,7 @@
           type="text"
           class="lg-word-lookup-input"
           :placeholder="t('dashboard.wordLookupPlaceholder')"
+          :aria-label="t('dashboard.wordLookupPlaceholder')"
           :disabled="loading"
           autocomplete="off"
           enterkeyhint="search"
@@ -38,7 +39,15 @@
 
     <Teleport to="body">
       <div v-if="modalVisible" class="word-modal-overlay" @click.self="closeModal">
-        <div class="word-modal-panel">
+        <div
+          ref="panel"
+          class="word-modal-panel"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="lemma"
+          tabindex="-1"
+          @keydown.tab="trapFocus"
+        >
           <LgLumiCardLoading
             v-if="loading"
             :scene="generating ? 'card' : 'search'"
@@ -52,8 +61,16 @@
             v-else
             :lemma="lemma"
             :preloaded="preloaded"
+            @vocab-changed="refreshWords"
             @close="closeModal"
-          />
+          >
+            <template v-if="suggested && preloaded?.has_user_cards && !preloaded.is_known" #primaryAction>
+              <div class="first-word">
+                <span role="status">{{ t('firstSteps.saved') }}</span>
+                <router-link class="btn btn-primary" to="/training">{{ t('firstSteps.practiceAction') }} →</router-link>
+              </div>
+            </template>
+          </VocabWordCardsDetail>
         </div>
       </div>
     </Teleport>
@@ -61,9 +78,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isWordLookupCandidate, useWordLookup } from '../../composables/useWordLookup'
+import { emitAppDataEvent } from '../../api/cacheInvalidation'
 import LgIcon from './LgIcon.vue'
 import LgLumiCardLoading from './LgLumiCardLoading.vue'
 import VocabWordCardsDetail from '../VocabWordCardsDetail.vue'
@@ -71,6 +89,7 @@ import VocabWordCardsDetail from '../VocabWordCardsDetail.vue'
 const { t } = useI18n()
 const query = ref('')
 const inlineError = ref('')
+const suggested = ref(false)
 
 const {
   modalVisible,
@@ -84,7 +103,44 @@ const {
   bindModalKeydown,
 } = useWordLookup()
 
-watch(modalVisible, bindModalKeydown)
+const panel = ref<HTMLElement | null>(null)
+let opener: HTMLElement | null = null
+watch(modalVisible, async open => {
+  bindModalKeydown(open)
+  if (open) opener = document.activeElement as HTMLElement | null
+  await nextTick()
+  if (open) panel.value?.focus()
+  else opener?.focus({ preventScroll: true })
+})
+
+function trapFocus(event: KeyboardEvent) {
+  const controls = panel.value?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')
+  if (!controls?.length) { event.preventDefault(); return }
+  const first = controls[0], last = controls[controls.length - 1]
+  if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.value)) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
+// Looking up an unknown word adds it to training on the server. Invalidate
+// the same overview screens as a word-set addition, including the guide.
+function refreshWords() {
+  emitAppDataEvent('word-set-updated')
+}
+watch(preloaded, data => {
+  if (data?.has_user_cards && !data.is_known) refreshWords()
+})
+
+function showSuggestedWord(word: string) {
+  suggested.value = true
+  inlineError.value = ''
+  void lookup(word)
+}
+defineExpose({ showSuggestedWord })
 
 const canSubmit = computed(() => {
   const q = query.value.trim()
@@ -104,6 +160,7 @@ const submit = async () => {
     return
   }
   inlineError.value = ''
+  suggested.value = false
   await lookup(q)
 }
 </script>
@@ -221,15 +278,36 @@ const submit = async () => {
 
 .word-modal-panel {
   background: var(--card-bg);
-  border-radius: 8px;
+  border-radius: 20px;
   max-width: 800px;
   width: 100%;
   max-height: min(90vh, 900px);
   overflow-y: auto;
-  padding: 24px 28px;
+  padding: clamp(16px, 4vw, 26px);
   color: var(--text-primary);
   border: 1px solid var(--border-primary);
   box-shadow: 0 24px 64px var(--card-shadow);
+}
+.word-modal-panel :deep(:focus-visible) {
+  outline: 3px solid var(--hoja);
+  outline-offset: 2px;
+}
+
+.first-word {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--chip-text);
+  font-size: 14px;
+}
+.first-word a {
+  text-decoration: none;
+  border-radius: 13px;
+}
+@media (max-width: 520px) {
+  .first-word { flex-direction: column; align-items: stretch; text-align: center; gap: 12px; }
 }
 
 .word-modal-error {

@@ -4,6 +4,7 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -28,6 +29,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
@@ -592,6 +594,28 @@ public class MainActivity extends Activity {
     }
 
     private final class EmbeddedWebViewClient extends WebViewClient {
+        private boolean isTelegramLink(WebResourceRequest request) {
+            Uri uri = request.getUrl();
+            return request.isForMainFrame() && "GET".equals(request.getMethod())
+                    && "https".equals(uri.getScheme()) && "t.me".equals(uri.getEncodedAuthority());
+        }
+
+        private void openTelegram(Uri uri) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE));
+            } catch (ActivityNotFoundException | SecurityException ignored) {
+                Toast.makeText(MainActivity.this, R.string.telegram_unavailable, Toast.LENGTH_LONG).show();
+            }
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            if (!isTelegramLink(request)) return false;
+            // Keep the sign-in page and its pending browser challenge alive.
+            openTelegram(request.getUrl());
+            return true;
+        }
+
         @Override
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
@@ -601,6 +625,12 @@ public class MainActivity extends Activity {
 
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            // On API 23 the old URL override lacks frame information. Check the
+            // request here instead and leave the current document in place.
+            if (Build.VERSION.SDK_INT == Build.VERSION_CODES.M && isTelegramLink(request)) {
+                view.post(() -> openTelegram(request.getUrl()));
+                return textResponse(204, "No Content", "");
+            }
             return intercept(request.getUrl());
         }
 

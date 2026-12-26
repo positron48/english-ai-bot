@@ -5,6 +5,27 @@ import { apiClient } from '../api/client'
 import { clearMeCache } from './useMe'
 import { clearAppDataCacheForUser } from '../api/appDataCache'
 
+let telegramLaunch = false
+const pendingLaunchKey = 'linglow.telegramLaunchPending'
+
+// Called before createWebHistory snapshots the URL. The SDK has already read
+// the signed data. It may also restore old data on reload, so only a new
+// launch should take precedence over a valid stored account.
+export function prepareTelegramLaunch() {
+  const url = new URL(window.location.href)
+  const freshLaunch = new URLSearchParams(url.hash.slice(1)).has('tgWebAppData')
+  if (freshLaunch) url.hash = ''
+  // Reloading after a failed launch must not reveal the previous account.
+  // Only store a flag in this tab, never the signed Telegram data.
+  telegramLaunch = freshLaunch
+  try {
+    if (freshLaunch) sessionStorage.setItem(pendingLaunchKey, '1')
+    else telegramLaunch = sessionStorage.getItem(pendingLaunchKey) === '1'
+  } catch { /* The current launch still takes precedence. */ }
+  url.searchParams.delete('tgWebAppData')
+  if (url.href !== location.href) history.replaceState(history.state, '', url)
+}
+
 const isAuthenticated = ref(false)
 const isAdmin = ref(false)
 const categories = ref<number[]>([])
@@ -110,7 +131,7 @@ export function useAuth() {
     // Reload tokens from localStorage to ensure they're current
     // This is important when accessing the app directly via URL
     apiClient.loadTokens()
-    isAuthenticated.value = apiClient.isAuthenticated()
+    isAuthenticated.value = !telegramLaunch && apiClient.isAuthenticated()
     
     // Update categories from JWT token
     if (isAuthenticated.value) {
@@ -143,6 +164,8 @@ export function useAuth() {
     clearMeCache()
     resetCourse()
     apiClient.saveTokens(accessToken, refreshToken)
+    telegramLaunch = false
+    try { sessionStorage.removeItem(pendingLaunchKey) } catch { /* Storage is optional. */ }
     isAuthenticated.value = true
     
     // Extract categories from JWT token
@@ -208,7 +231,7 @@ export function useAuth() {
       const response = await apiClient.authTelegram(initData)
       
       if (response && response.access_token && response.refresh_token) {
-        login(response.access_token, response.refresh_token)
+        await login(response.access_token, response.refresh_token)
         return true
       }
       

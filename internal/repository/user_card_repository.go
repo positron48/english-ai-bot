@@ -616,7 +616,7 @@ func (r *UserCardRepository) ListOrphanedUserCards(limit, offset int) ([]*Orphan
 	query := `SELECT 
 		uc.id as user_card_id,
 		uc.user_id,
-		u.telegram_id,
+		COALESCE(u.telegram_id, 0),
 		u.telegram_username,
 		uc.training_card_id,
 		uc.direction,
@@ -692,7 +692,7 @@ func (r *UserCardRepository) ListUserCardsWithOrphanedTrainingCards(limit, offse
 	query := `SELECT 
 		uc.id as user_card_id,
 		uc.user_id,
-		u.telegram_id,
+		COALESCE(u.telegram_id, 0),
 		u.telegram_username,
 		uc.training_card_id,
 		uc.direction,

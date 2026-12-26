@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -31,6 +32,9 @@ func NewUserRepository(db *sql.DB, logger *zap.Logger) *UserRepository {
 
 // GetOrCreateUser gets a user by telegram ID or creates a new one
 func (r *UserRepository) GetOrCreateUser(telegramID int64) (*models.User, error) {
+	if telegramID <= 0 {
+		return nil, errors.New("invalid Telegram identifier")
+	}
 	// Try to get existing user
 	user, err := r.GetUserByTelegramID(telegramID)
 	if err != nil {
@@ -41,8 +45,12 @@ func (r *UserRepository) GetOrCreateUser(telegramID int64) (*models.User, error)
 	}
 
 	// Create new user
-	query := `INSERT INTO users (telegram_id) VALUES (?)`
+	query := `INSERT INTO users (telegram_id) VALUES (?) ON CONFLICT (telegram_id) DO NOTHING`
 	userID, err := database.InsertAndReturnID(r.db, query, telegramID)
+	if errors.Is(err, sql.ErrNoRows) {
+		// Another request created or linked the account after our first read.
+		return r.GetUserByTelegramID(telegramID)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to create user: %w", err)
 	}
@@ -63,11 +71,12 @@ func scanUser(row interface {
 	Scan(dest ...interface{}) error
 }) (*models.User, error) {
 	var user models.User
+	var telegramID sql.NullInt64
 	var createdAt, updatedAt string
 	var tier string
 	err := row.Scan(
 		&user.ID,
-		&user.TelegramID,
+		&telegramID,
 		&user.TelegramUsername,
 		&user.Timezone,
 		&user.PreferredTrainingTime,
@@ -79,6 +88,7 @@ func scanUser(row interface {
 	if err != nil {
 		return nil, err
 	}
+	user.TelegramID = telegramID.Int64
 	user.SubscriptionTier = models.ParseUserTier(tier)
 	user.CreatedAt, _ = time.Parse("2006-01-02 15:04:05", createdAt)
 	user.UpdatedAt, _ = time.Parse("2006-01-02 15:04:05", updatedAt)
@@ -163,7 +173,7 @@ func (r *UserRepository) GetUserByUsernameOrID(usernameOrID string) (*models.Use
 
 	// Try to find by username (remove @ if present, trim spaces); case-insensitive
 	username := strings.TrimSpace(strings.TrimPrefix(usernameOrID, "@"))
-	query := `SELECT ` + userSelectColumns + ` FROM users WHERE LOWER(telegram_username) = LOWER(?)`
+	query := `SELECT ` + userSelectColumns + ` FROM users WHERE telegram_id > 0 AND LOWER(telegram_username) = LOWER(?)`
 	user, err := scanUser(r.db.QueryRow(query, username))
 	if err == sql.ErrNoRows {
 		return nil, nil

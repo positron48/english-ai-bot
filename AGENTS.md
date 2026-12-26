@@ -1,5 +1,13 @@
 # Agent notes for this repo
 
+## Guest landing, first steps and sign-in
+
+See [the publication guide](docs/public-welcome.md) for the browser checks, tour
+assets and release checklist. Browser approvals live in the same process as the
+single Telegram long poller. Telegram approvals expire after five minutes and
+Google challenges after ten, or on restart. Migration 000089 allows Google-only
+accounts. Keep users.id as the owner of all data and never merge by email.
+
 ## Resumable grammar question review
 
 For full grammar question review/corrections and continuation after compaction,

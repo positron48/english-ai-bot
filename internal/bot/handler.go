@@ -41,6 +41,7 @@ type Handler struct {
 	config            *config.Config
 	db                *sql.DB
 	botCommandService *service.BotCommandService
+	browserLogins     *service.BrowserLogins
 }
 
 // NewHandler creates a new handler
@@ -69,6 +70,7 @@ func NewHandler(
 			config.Bot.StartMessage,
 			config.Bot.UnknownCommandMessage,
 		)
+		botCommandService.SetMiniAppURL(config.WebApp.PublicURL)
 	}
 
 	return &Handler{
@@ -132,6 +134,10 @@ func (h *Handler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 		return
 	}
 
+	if h.handleBrowserLogin(update) {
+		return
+	}
+
 	// Handle callback queries (button presses)
 	if update.CallbackQuery != nil {
 		h.handleCallbackQuery(ctx, update.CallbackQuery)
@@ -152,6 +158,13 @@ func (h *Handler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 	// Handle commands - use BotCommandService first for notification commands
 	if message.IsCommand() {
 		command := message.Command()
+		// A plain /start in a trusted private chat also makes OTP sign-in
+		// available. Login deep links were handled above and never register
+		// an account before approval.
+		if command == "start" && message.CommandArguments() == "" &&
+			!h.config.Telegram.WebhookEnable && privateLoginChat(message.From, message) {
+			h.ensureTelegramUser(message.From)
+		}
 		// Let BotCommandService handle notification-related commands
 		if h.botCommandService != nil && (command == "unsubscribe" || command == "notification" || command == "start" || command == "help") {
 			h.botCommandService.HandleUpdate(update)
@@ -352,6 +365,20 @@ func (h *Handler) handleCallbackQuery(ctx context.Context, query *tgbotapi.Callb
 	}
 }
 
+func (h *Handler) ensureTelegramUser(from *tgbotapi.User) *models.User {
+	user, err := h.userRepo.GetOrCreateUser(from.ID)
+	if err != nil {
+		h.logger.Error("failed to get/create user", zap.Error(err))
+		return nil
+	}
+	if user != nil && from.UserName != "" && user.TelegramUsername != from.UserName {
+		if err := h.userRepo.UpdateUsername(from.ID, from.UserName); err != nil {
+			h.logger.Warn("failed to update username", zap.Error(err))
+		}
+	}
+	return user
+}
+
 // handleMessage handles regular text messages
 func (h *Handler) handleMessage(ctx context.Context, message *tgbotapi.Message) {
 	chatID := message.Chat.ID
@@ -369,16 +396,7 @@ func (h *Handler) handleMessage(ctx context.Context, message *tgbotapi.Message) 
 		zap.String("text", text),
 	)
 
-	// Ensure user exists in database (for training cards)
-	user, userErr := h.userRepo.GetOrCreateUser(userID)
-	if userErr != nil {
-		h.logger.Error("failed to get/create user", zap.Error(userErr))
-	} else if user != nil && message.From.UserName != "" && user.TelegramUsername != message.From.UserName {
-		// Update username if it changed
-		if err := h.userRepo.UpdateUsername(userID, message.From.UserName); err != nil {
-			h.logger.Warn("failed to update username", zap.Error(err))
-		}
-	}
+	user := h.ensureTelegramUser(message.From)
 
 	// Send typing indicator
 	h.sendTyping(chatID)

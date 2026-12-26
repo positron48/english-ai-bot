@@ -439,3 +439,12 @@ func TestSelectReminderNonCardTopics(t *testing.T) {
 		})
 	}
 }
+
+func TestGoogleIdentityNoTelegramNotification(t *testing.T) {
+	// No reminder metrics, nudges or transport are needed without Telegram.
+	s := &NotificationService{}
+	user := &models.User{ID: 1, SettingsJSON: `{"notification_frequency":"daily"}`}
+	if err := s.sendNotificationIfNeeded(user, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+}

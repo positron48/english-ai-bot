@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { useAuth } from '../composables/useAuth'
+import { prepareTelegramLaunch, useAuth } from '../composables/useAuth'
 import { apiClient } from '../api/client'
 import { grammarClient } from '../api/grammarClient'
 import { hasCachedScreen, getAppDataLocale, type AppDataScreenKey } from '../api/appDataCache'
@@ -7,6 +7,7 @@ import { useCourse } from '../composables/useCourse'
 
 // Public entry router. Admin routes live in the separate admin entry
 // (router/admin.ts, served from admin.html at /app/admin).
+prepareTelegramLaunch()
 const router = createRouter({
   history: createWebHistory('/app'),
   routes: [

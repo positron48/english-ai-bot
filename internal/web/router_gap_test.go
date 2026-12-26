@@ -413,6 +413,25 @@ func TestRouterGapHandleWebAppManifest(t *testing.T) {
 		wantIcon   string
 	}{
 		{
+			name: "unified regardless of default course",
+			cfg: config.Config{
+				Learning: config.LearningConfig{AppCode: "spanish", TargetLang: "es"},
+				Training: config.TrainingConfig{MultiCourse: true},
+			},
+			method:     http.MethodGet,
+			wantStatus: http.StatusOK,
+			wantName:   "Linglow",
+			wantIcon:   "/app/icons/linglow-512.png",
+		},
+		{
+			name:       "linglow app",
+			cfg:        config.Config{Learning: config.LearningConfig{AppCode: "linglow", TargetLang: "en"}},
+			method:     http.MethodGet,
+			wantStatus: http.StatusOK,
+			wantName:   "Linglow",
+			wantIcon:   "/app/icons/linglow-512.png",
+		},
+		{
 			name:       "english default",
 			cfg:        config.Config{Learning: config.LearningConfig{AppCode: "english", TargetLang: "en"}},
 			method:     http.MethodGet,
@@ -470,6 +489,15 @@ func TestRouterGapHandleWebAppManifest(t *testing.T) {
 			icon0, ok := icons[0].(map[string]interface{})
 			if !ok || icon0["src"] != tt.wantIcon {
 				t.Fatalf("icon src = %v, want %q", icon0["src"], tt.wantIcon)
+			}
+			if tt.wantName == "Linglow" {
+				if body["short_name"] != "Linglow" || body["start_url"] != "/app/" || len(icons) != 2 {
+					t.Fatalf("unexpected unified manifest: %v", body)
+				}
+				small, ok := icons[1].(map[string]interface{})
+				if !ok || small["src"] != "/app/icons/linglow-192.png" || small["sizes"] != "192x192" {
+					t.Fatalf("unexpected small icon: %v", small)
+				}
 			}
 		})
 	}

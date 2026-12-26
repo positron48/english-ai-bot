@@ -2,7 +2,6 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
 import i18n from './i18n'
-import { initOfflineSyncRunner } from './api/offlineSyncRunner'
 import { initAppDataInvalidation, registerAppDataRefreshHandler } from './api/cacheInvalidation'
 import { listCachedScreensDebug } from './api/appDataCache'
 import { isEmbeddedAndroidApp } from './utils/runtime'
@@ -124,21 +123,6 @@ window.__showQantrixRuntimeDebug = () => {
   document.body.innerHTML = `<pre style="margin:12px;padding:12px;white-space:pre-wrap;background:#111827;color:#f9fafb;border-radius:12px;font:12px/1.45 monospace">${escapeHtml(payload)}</pre>`
 }
 
-// Clean up Telegram URL parameters before router initialization
-// Telegram adds tgWebAppData to URL which needs to be extracted and removed
-
-// Clean search params from tgWebAppData
-if (window.location.search.includes('tgWebAppData')) {
-  const url = new URL(window.location.href)
-  const tgWebAppData = url.searchParams.get('tgWebAppData')
-  if (tgWebAppData) {
-    ;(window as any).__tgWebAppData = decodeURIComponent(tgWebAppData)
-  }
-  url.searchParams.delete('tgWebAppData')
-  window.history.replaceState({}, '', url.toString())
-}
-
-
 // Global error handler for Vue
 const errorHandler = (err: unknown, _instance: any, info: string) => {
   console.error('[Vue Error]', err, info)
@@ -177,7 +161,6 @@ if ('serviceWorker' in navigator) {
   })
 }
 
-initOfflineSyncRunner()
 initAppDataInvalidation()
 registerAppDataRefreshHandler((screens, courseCode) => {
   // Only mounted screens consume this event. Other screens refresh on entry.

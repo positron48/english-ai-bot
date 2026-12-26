@@ -833,6 +833,12 @@ func (r *Router) handleLearningGrammarStatistics(w http.ResponseWriter, req *htt
 		return
 	}
 
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(r.grammarStatsResponse(stats))
+}
+
+func (r *Router) grammarStatsResponse(stats *service.GrammarStatistics) map[string]interface{} {
 	// Get app settings for placement test button visibility
 	appSettingsRepo := repository.NewAppSettingsRepository(r.db, r.logger)
 	hidePlacementTestButton, err := appSettingsRepo.GetBoolSetting("hide_placement_test_button")
@@ -842,9 +848,7 @@ func (r *Router) handleLearningGrammarStatistics(w http.ResponseWriter, req *htt
 		hidePlacementTestButton = false
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	return map[string]interface{}{
 		"confirmed_level":             stats.ConfirmedLevel,
 		"course_completion_pct":       stats.CourseCompletionPct,
 		"whole_course_completion_pct": stats.WholeCourseCompletionPct,
@@ -853,7 +857,7 @@ func (r *Router) handleLearningGrammarStatistics(w http.ResponseWriter, req *htt
 		"total_chapters":              stats.TotalChapters,
 		"total_chapters_in_course":    stats.TotalChaptersInCourse,
 		"hide_placement_test_button":  hidePlacementTestButton,
-	})
+	}
 }
 
 // handleLearningGrammarPlacementTest generates a placement test
